@@ -1,0 +1,990 @@
+﻿DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'jajarent') THEN
+        CREATE SCHEMA jajarent;
+    END IF;
+END $EF$;
+CREATE TABLE IF NOT EXISTS jajarent."__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'jajarent') THEN
+            CREATE SCHEMA jajarent;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+        IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'jajarent') THEN
+            CREATE SCHEMA jajarent;
+        END IF;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE EXTENSION IF NOT EXISTS postgis;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Amenity" (
+        "Id" uuid NOT NULL,
+        "Name" character varying(100) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Amenity" PRIMARY KEY ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PromotionPackages" (
+        "Id" uuid NOT NULL,
+        "Name" character varying(100) NOT NULL,
+        "Kind" integer NOT NULL,
+        "AmountMinor" bigint NOT NULL,
+        "Currency" character varying(3) NOT NULL,
+        "DurationDays" integer NOT NULL,
+        "Active" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_PromotionPackages" PRIMARY KEY ("Id"),
+        CONSTRAINT "CK_Package_Price" CHECK ("AmountMinor" > 0 AND "DurationDays" > 0)
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Roles" (
+        "Id" uuid NOT NULL,
+        "Name" character varying(256),
+        "NormalizedName" character varying(256),
+        "ConcurrencyStamp" character varying(10000),
+        CONSTRAINT "PK_Roles" PRIMARY KEY ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Users" (
+        "Id" uuid NOT NULL,
+        "Suspended" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UserName" character varying(256),
+        "NormalizedUserName" character varying(256),
+        "Email" character varying(256),
+        "NormalizedEmail" character varying(256),
+        "EmailConfirmed" boolean NOT NULL,
+        "PasswordHash" character varying(10000),
+        "SecurityStamp" character varying(10000),
+        "ConcurrencyStamp" character varying(10000),
+        "PhoneNumber" character varying(16),
+        "PhoneNumberConfirmed" boolean NOT NULL,
+        "TwoFactorEnabled" boolean NOT NULL,
+        "LockoutEnd" timestamp with time zone,
+        "LockoutEnabled" boolean NOT NULL,
+        "AccessFailedCount" integer NOT NULL,
+        CONSTRAINT "PK_Users" PRIMARY KEY ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."WebhookReceipt" (
+        "Id" uuid NOT NULL,
+        "Provider" character varying(32) NOT NULL,
+        "EventKey" character varying(160) NOT NULL,
+        "Reference" character varying(100) NOT NULL,
+        "ProcessedAt" timestamp with time zone,
+        "Attempts" integer NOT NULL,
+        "AvailableAt" timestamp with time zone NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_WebhookReceipt" PRIMARY KEY ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."AspNetRoleClaims" (
+        "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+        "RoleId" uuid NOT NULL,
+        "ClaimType" character varying(10000),
+        "ClaimValue" character varying(10000),
+        CONSTRAINT "PK_AspNetRoleClaims" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_AspNetRoleClaims_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES jajarent."Roles" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."AdminAuditLog" (
+        "Id" uuid NOT NULL,
+        "ActorId" uuid NOT NULL,
+        "Action" character varying(80) NOT NULL,
+        "TargetId" uuid NOT NULL,
+        "Reason" character varying(1000) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_AdminAuditLog" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_AdminAuditLog_Users_ActorId" FOREIGN KEY ("ActorId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."AspNetUserClaims" (
+        "Id" integer GENERATED BY DEFAULT AS IDENTITY,
+        "UserId" uuid NOT NULL,
+        "ClaimType" character varying(10000),
+        "ClaimValue" character varying(10000),
+        CONSTRAINT "PK_AspNetUserClaims" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_AspNetUserClaims_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."AspNetUserLogins" (
+        "LoginProvider" character varying(10000) NOT NULL,
+        "ProviderKey" character varying(10000) NOT NULL,
+        "ProviderDisplayName" character varying(10000),
+        "UserId" uuid NOT NULL,
+        CONSTRAINT "PK_AspNetUserLogins" PRIMARY KEY ("LoginProvider", "ProviderKey"),
+        CONSTRAINT "FK_AspNetUserLogins_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."AspNetUserTokens" (
+        "UserId" uuid NOT NULL,
+        "LoginProvider" character varying(10000) NOT NULL,
+        "Name" character varying(100) NOT NULL,
+        "Value" character varying(10000),
+        CONSTRAINT "PK_AspNetUserTokens" PRIMARY KEY ("UserId", "LoginProvider", "Name"),
+        CONSTRAINT "FK_AspNetUserTokens_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Device" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Token" text NOT NULL,
+        "TokenHash" character varying(64) NOT NULL,
+        "Platform" character varying(20) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Device" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Device_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."KycVerification" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Provider" character varying(32) NOT NULL,
+        "ProviderReference" character varying(100) NOT NULL,
+        "Status" integer NOT NULL,
+        "ReviewReason" character varying(1000),
+        "ProviderCompleted" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_KycVerification" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_KycVerification_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."OutboxEvent" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Kind" character varying(80) NOT NULL,
+        "TargetId" uuid NOT NULL,
+        "ProcessedAt" timestamp with time zone,
+        "AvailableAt" timestamp with time zone NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_OutboxEvent" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_OutboxEvent_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Properties" (
+        "Id" uuid NOT NULL,
+        "OwnerId" uuid NOT NULL,
+        "Title" character varying(160) NOT NULL,
+        "Description" character varying(10000) NOT NULL,
+        "PropertyType" character varying(80) NOT NULL,
+        "ListingType" integer NOT NULL,
+        "Price" numeric(20,2) NOT NULL,
+        "Currency" character varying(3) NOT NULL,
+        "RentPeriod" integer,
+        "Bedrooms" integer NOT NULL,
+        "Bathrooms" integer NOT NULL,
+        "AreaSquareMetres" numeric(18,2) NOT NULL,
+        "Status" integer NOT NULL,
+        "PublishedAt" timestamp with time zone,
+        "ReviewReason" character varying(1000),
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Properties" PRIMARY KEY ("Id"),
+        CONSTRAINT "CK_Property_Numbers" CHECK ("Price" > 0 AND "Bedrooms" >= 0 AND "Bathrooms" >= 0 AND "AreaSquareMetres" >= 0),
+        CONSTRAINT "CK_Property_RentPeriod" CHECK (("ListingType" = 1 AND "RentPeriod" IS NOT NULL) OR ("ListingType" = 0 AND "RentPeriod" IS NULL)),
+        CONSTRAINT "FK_Properties_Users_OwnerId" FOREIGN KEY ("OwnerId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."RefreshSession" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "FamilyId" uuid NOT NULL,
+        "TokenHash" character varying(64) NOT NULL,
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "RevokedAt" timestamp with time zone,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_RefreshSession" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_RefreshSession_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."UserProfile" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "DisplayName" character varying(100) NOT NULL,
+        "ContactEmail" character varying(254),
+        "ContactPhone" character varying(16),
+        "ShareEmail" boolean NOT NULL,
+        "SharePhone" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_UserProfile" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_UserProfile_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."UserRoles" (
+        "UserId" uuid NOT NULL,
+        "RoleId" uuid NOT NULL,
+        CONSTRAINT "PK_UserRoles" PRIMARY KEY ("UserId", "RoleId"),
+        CONSTRAINT "FK_UserRoles_Roles_RoleId" FOREIGN KEY ("RoleId") REFERENCES jajarent."Roles" ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_UserRoles_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Notification" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Kind" character varying(80) NOT NULL,
+        "TargetId" uuid NOT NULL,
+        "ReadAt" timestamp with time zone,
+        "OutboxId" uuid NOT NULL,
+        "PushSentAt" timestamp with time zone,
+        "NextPushAt" timestamp with time zone NOT NULL,
+        "PushAttempts" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Notification" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Notification_OutboxEvent_OutboxId" FOREIGN KEY ("OutboxId") REFERENCES jajarent."OutboxEvent" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Notification_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Favorite" (
+        "ClientId" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_Favorite" PRIMARY KEY ("ClientId", "PropertyId"),
+        CONSTRAINT "FK_Favorite_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Favorite_Users_ClientId" FOREIGN KEY ("ClientId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Inquiry" (
+        "Id" uuid NOT NULL,
+        "ClientId" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "Message" character varying(4000) NOT NULL,
+        "Status" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Inquiry" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Inquiry_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Inquiry_Users_ClientId" FOREIGN KEY ("ClientId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Payments" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "PackageId" uuid NOT NULL,
+        "Reference" character varying(100) NOT NULL,
+        "IdempotencyKey" character varying(100) NOT NULL,
+        "AmountMinor" bigint NOT NULL,
+        "Currency" character varying(3) NOT NULL,
+        "DurationDays" integer NOT NULL,
+        "Kind" integer NOT NULL,
+        "CustomerEmail" character varying(254) NOT NULL,
+        "CheckoutUrl" character varying(2048),
+        "Status" integer NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Payments" PRIMARY KEY ("Id"),
+        CONSTRAINT "CK_Payment_Price" CHECK ("AmountMinor" > 0 AND "DurationDays" > 0),
+        CONSTRAINT "FK_Payments_PromotionPackages_PackageId" FOREIGN KEY ("PackageId") REFERENCES jajarent."PromotionPackages" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Payments_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Payments_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PropertyAmenity" (
+        "PropertyId" uuid NOT NULL,
+        "AmenityId" uuid NOT NULL,
+        CONSTRAINT "PK_PropertyAmenity" PRIMARY KEY ("PropertyId", "AmenityId"),
+        CONSTRAINT "FK_PropertyAmenity_Amenity_AmenityId" FOREIGN KEY ("AmenityId") REFERENCES jajarent."Amenity" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_PropertyAmenity_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PropertyDocument" (
+        "Id" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "StorageKey" character varying(512) NOT NULL,
+        "ContentType" character varying(100) NOT NULL,
+        "Status" integer NOT NULL,
+        "ReviewReason" character varying(1000),
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_PropertyDocument" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_PropertyDocument_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PropertyImage" (
+        "Id" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "StorageKey" character varying(512) NOT NULL,
+        "SortOrder" integer NOT NULL,
+        "AltText" character varying(300) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_PropertyImage" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_PropertyImage_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PropertyLocations" (
+        "PropertyId" uuid NOT NULL,
+        "Country" character varying(80) NOT NULL,
+        "Region" character varying(100) NOT NULL,
+        "City" character varying(100) NOT NULL,
+        "Neighborhood" character varying(150) NOT NULL,
+        "StreetAddress" text,
+        "Point" geography (point,4326),
+        "DiscloseExactAddress" boolean NOT NULL,
+        "PublicLatitude" double precision,
+        "PublicLongitude" double precision,
+        "PublicPoint" geography (point,4326),
+        CONSTRAINT "PK_PropertyLocations" PRIMARY KEY ("PropertyId"),
+        CONSTRAINT "CK_Location_Area" CHECK (length(trim("Country")) > 0 AND length(trim("Region")) > 0 AND length(trim("City")) > 0),
+        CONSTRAINT "FK_PropertyLocations_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Report" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "Reason" character varying(1000) NOT NULL,
+        "Resolved" boolean NOT NULL,
+        "Resolution" character varying(1000),
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Report" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Report_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Report_Users_UserId" FOREIGN KEY ("UserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."UploadIntent" (
+        "Id" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "OwnerId" uuid NOT NULL,
+        "StorageKey" character varying(512) NOT NULL,
+        "ContentType" character varying(100) NOT NULL,
+        "Size" bigint NOT NULL,
+        "IsDocument" boolean NOT NULL,
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "CompletedId" uuid,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_UploadIntent" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_UploadIntent_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_UploadIntent_Users_OwnerId" FOREIGN KEY ("OwnerId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Conversation" (
+        "Id" uuid NOT NULL,
+        "InquiryId" uuid NOT NULL,
+        "ClientId" uuid NOT NULL,
+        "AdvertiserId" uuid NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Conversation" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Conversation_Inquiry_InquiryId" FOREIGN KEY ("InquiryId") REFERENCES jajarent."Inquiry" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Conversation_Users_AdvertiserId" FOREIGN KEY ("AdvertiserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Conversation_Users_ClientId" FOREIGN KEY ("ClientId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."PropertyPromotion" (
+        "Id" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "PaymentId" uuid NOT NULL,
+        "Kind" integer NOT NULL,
+        "StartsAt" timestamp with time zone NOT NULL,
+        "EndsAt" timestamp with time zone NOT NULL,
+        "ExpiryNotified" boolean NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_PropertyPromotion" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_PropertyPromotion_Payments_PaymentId" FOREIGN KEY ("PaymentId") REFERENCES jajarent."Payments" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_PropertyPromotion_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE TABLE jajarent."Message" (
+        "Id" uuid NOT NULL,
+        "ConversationId" uuid NOT NULL,
+        "SenderId" uuid NOT NULL,
+        "Body" character varying(4000) NOT NULL,
+        "ReadAt" timestamp with time zone,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_Message" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_Message_Conversation_ConversationId" FOREIGN KEY ("ConversationId") REFERENCES jajarent."Conversation" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_Message_Users_SenderId" FOREIGN KEY ("SenderId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_AdminAuditLog_ActorId" ON jajarent."AdminAuditLog" ("ActorId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_AdminAuditLog_TargetId_CreatedAt" ON jajarent."AdminAuditLog" ("TargetId", "CreatedAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Amenity_Name" ON jajarent."Amenity" ("Name");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_AspNetRoleClaims_RoleId" ON jajarent."AspNetRoleClaims" ("RoleId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_AspNetUserClaims_UserId" ON jajarent."AspNetUserClaims" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_AspNetUserLogins_UserId" ON jajarent."AspNetUserLogins" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Conversation_AdvertiserId" ON jajarent."Conversation" ("AdvertiserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Conversation_ClientId" ON jajarent."Conversation" ("ClientId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Conversation_InquiryId" ON jajarent."Conversation" ("InquiryId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Device_TokenHash" ON jajarent."Device" ("TokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Device_UserId" ON jajarent."Device" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Favorite_PropertyId" ON jajarent."Favorite" ("PropertyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Inquiry_ClientId" ON jajarent."Inquiry" ("ClientId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Inquiry_PropertyId_CreatedAt" ON jajarent."Inquiry" ("PropertyId", "CreatedAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_KycVerification_Provider_ProviderReference" ON jajarent."KycVerification" ("Provider", "ProviderReference");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_KycVerification_UserId_Status" ON jajarent."KycVerification" ("UserId", "Status");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Message_ConversationId_CreatedAt" ON jajarent."Message" ("ConversationId", "CreatedAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Message_SenderId" ON jajarent."Message" ("SenderId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Notification_OutboxId" ON jajarent."Notification" ("OutboxId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Notification_PushSentAt_NextPushAt" ON jajarent."Notification" ("PushSentAt", "NextPushAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Notification_UserId_CreatedAt" ON jajarent."Notification" ("UserId", "CreatedAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_OutboxEvent_ProcessedAt_AvailableAt" ON jajarent."OutboxEvent" ("ProcessedAt", "AvailableAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_OutboxEvent_UserId" ON jajarent."OutboxEvent" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Payments_PackageId" ON jajarent."Payments" ("PackageId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Payments_PropertyId" ON jajarent."Payments" ("PropertyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Payments_Reference" ON jajarent."Payments" ("Reference");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Payments_UserId_IdempotencyKey" ON jajarent."Payments" ("UserId", "IdempotencyKey");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Properties_OwnerId_CreatedAt" ON jajarent."Properties" ("OwnerId", "CreatedAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Properties_Status_ListingType_Price" ON jajarent."Properties" ("Status", "ListingType", "Price");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyAmenity_AmenityId" ON jajarent."PropertyAmenity" ("AmenityId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyDocument_PropertyId" ON jajarent."PropertyDocument" ("PropertyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_PropertyImage_PropertyId_SortOrder" ON jajarent."PropertyImage" ("PropertyId", "SortOrder");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_PropertyImage_StorageKey" ON jajarent."PropertyImage" ("StorageKey");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyLocations_City_Region_Country" ON jajarent."PropertyLocations" ("City", "Region", "Country");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyLocations_Point" ON jajarent."PropertyLocations" USING gist ("Point");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyLocations_PublicPoint" ON jajarent."PropertyLocations" USING gist ("PublicPoint");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_PropertyPromotion_PaymentId" ON jajarent."PropertyPromotion" ("PaymentId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_PropertyPromotion_PropertyId_EndsAt" ON jajarent."PropertyPromotion" ("PropertyId", "EndsAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_RefreshSession_FamilyId" ON jajarent."RefreshSession" ("FamilyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_RefreshSession_TokenHash" ON jajarent."RefreshSession" ("TokenHash");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_RefreshSession_UserId" ON jajarent."RefreshSession" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Report_PropertyId" ON jajarent."Report" ("PropertyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_Report_UserId" ON jajarent."Report" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "RoleNameIndex" ON jajarent."Roles" ("NormalizedName");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_UploadIntent_OwnerId" ON jajarent."UploadIntent" ("OwnerId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_UploadIntent_PropertyId" ON jajarent."UploadIntent" ("PropertyId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_UploadIntent_StorageKey" ON jajarent."UploadIntent" ("StorageKey");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_UserProfile_UserId" ON jajarent."UserProfile" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_UserRoles_RoleId" ON jajarent."UserRoles" ("RoleId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "EmailIndex" ON jajarent."Users" ("NormalizedEmail");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_Users_PhoneNumber" ON jajarent."Users" ("PhoneNumber");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "UserNameIndex" ON jajarent."Users" ("NormalizedUserName");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE INDEX "IX_WebhookReceipt_ProcessedAt_AvailableAt" ON jajarent."WebhookReceipt" ("ProcessedAt", "AvailableAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    CREATE UNIQUE INDEX "IX_WebhookReceipt_Provider_EventKey" ON jajarent."WebhookReceipt" ("Provider", "EventKey");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
+    INSERT INTO jajarent."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261204183021_InitialSchema', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

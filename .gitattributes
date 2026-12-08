@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# EF emits a terminal blank line; preserve the generated migration script verbatim.
+backend/deploy/migrations.sql whitespace=-blank-at-eof

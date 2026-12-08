@@ -1,0 +1,3 @@
+<Solution>
+  <Project Path="src/JajaRent.Application/JajaRent.Application.csproj" /><Project Path="src/JajaRent.Domain/JajaRent.Domain.csproj" /><Project Path="src/JajaRent.Api/JajaRent.Api.csproj" /><Project Path="src/JajaRent.Infrastructure/JajaRent.Infrastructure.csproj" /><Project Path="tests/JajaRent.IntegrationTests/JajaRent.IntegrationTests.csproj" /><Project Path="tests/JajaRent.UnitTests/JajaRent.UnitTests.csproj" />
+</Solution>

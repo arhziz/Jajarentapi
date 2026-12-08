@@ -1,0 +1,42 @@
+name: jajarent-local
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: jajarent
+      POSTGRES_USER: jajarent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-dev.sh first}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["jajarent-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jajarent -d jajarent"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  migrate:
+    build: .
+    env_file: .env
+    environment:
+      ConnectionStrings__Database: Host=db;Database=jajarent;Username=jajarent;Password=${POSTGRES_PASSWORD}
+      DataProtection__KeyPath: /var/lib/jajarent/keys
+    command: ["--migrate", "--seed"]
+    volumes: ["jajarent-keys:/var/lib/jajarent/keys"]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    build: .
+    env_file: .env
+    environment:
+      ConnectionStrings__Database: Host=db;Database=jajarent;Username=jajarent;Password=${POSTGRES_PASSWORD}
+      DataProtection__KeyPath: /var/lib/jajarent/keys
+      Delivery__PickupDirectory: /var/lib/jajarent/pickup
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - jajarent-keys:/var/lib/jajarent/keys
+      - jajarent-pickup:/var/lib/jajarent/pickup
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+volumes:
+  jajarent-db:
+  jajarent-keys:
+  jajarent-pickup:

@@ -1,0 +1,157 @@
+name: JajaRent CI and deployment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy after tests and image publication (requires production configuration)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never interrupt an in-progress production migration or deployment.
+concurrency:
+  group: jajarent-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: jajarent_test
+          POSTGRES_PASSWORD: integration-only-password
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U jajarent_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      JAJARENT_TEST_DATABASE: Host=localhost;Port=5432;Username=jajarent_test;Password=integration-only-password;Database=postgres
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+      - run: dotnet restore JajaRent.slnx --locked-mode
+      - run: dotnet build JajaRent.slnx -c Release --no-restore
+      - run: dotnet test JajaRent.slnx -c Release --no-build --logger trx --results-directory TestResults
+      - name: Verify migration SQL matches the source
+        run: |
+          dotnet tool restore
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent --project src/JajaRent.Infrastructure --startup-project src/JajaRent.Api --configuration Release --no-build --output artifacts/migrations.sql
+          diff -u deploy/migrations.sql artifacts/migrations.sql
+          sha256sum deploy/migrations.sql >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate deployment scripts
+        run: |
+          bash -n deploy/release.sh
+          bash -n deploy/deploy-over-ssh.sh
+          python3 -m unittest discover -s deploy/tests -v
+      - name: Build the runtime container
+        run: docker build --tag jajarent-api:ci .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: test-results-${{ github.sha }}
+          path: backend/TestResults
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: deployment-review-${{ github.sha }}
+          path: |
+            backend/deploy/migrations.sql
+            backend/deploy/compose.production.yaml
+          retention-days: 30
+
+  publish:
+    needs: build-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.result.outputs.image }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set image name
+        id: name
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "image=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: build
+        with:
+          context: backend
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.name.outputs.image }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Record immutable release image
+        id: result
+        env:
+          IMAGE_NAME: ${{ steps.name.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "image=$IMAGE_NAME@$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Published image: \`$IMAGE_NAME@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: publish
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: jajarent-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Deploy verified image over SSH
+        env:
+          JAJARENT_IMAGE: ${{ needs.publish.outputs.image }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          APPROVED_MIGRATIONS_SHA256: ${{ vars.APPROVED_MIGRATIONS_SHA256 }}
+        run: backend/deploy/deploy-over-ssh.sh
