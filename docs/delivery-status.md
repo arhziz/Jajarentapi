@@ -1,6 +1,6 @@
 # JajaRent delivery status
 
-Completion record: 2026-12-05 (Africa/Lagos).
+Implementation verified: 2026-12-05. Deployment setup updated: 2026-12-09 (Africa/Lagos).
 
 ## Implemented
 
@@ -16,7 +16,7 @@ The new `backend/` contains all six requested .NET 10 projects, one API/database
 - Admin reviews, reports, package/payment management, user lookup/suspension and audit records.
 - ProblemDetails, explicit CORS, trusted-proxy configuration, secure headers, JSON logs, health endpoints, development Swagger and a generated OpenAPI contract.
 - Initial EF migration with constraints, foreign keys and geography GIST indexes; isolated `jajarent` migration history; idempotent deployment SQL.
-- Locked dependencies, Dockerfile, local/production Compose definitions, CI, backup/release script, rollback runbook and configuration examples.
+- Locked dependencies, optional local Docker tooling, native GitHub Actions/systemd deployment, backup/release script, rollback runbook and configuration examples.
 
 ## Verified
 
@@ -43,11 +43,11 @@ Test reports are under ignored `backend/TestResults/`; publish output is under i
 
 ## Not deployed / external verification outstanding
 
-No deployment is claimed. No actual VPS/API hostname, authorized SSH target, production database connection, backup access or current website configuration was available. `api.jajarent.com` was only suggested in the request and was not assumed.
+No application deployment is claimed. SSH inspection now confirms `jajaadmin@104.207.66.64`, Ubuntu 24.04, PostgreSQL 16 and an HTTPS Nginx gateway for `api.jajarent.com`. The dedicated directory, administrative setup, database access and production provider settings remain outstanding. See the [current server inventory](../backend/deploy/GITHUB_ACTIONS.md).
 
-The implementation machine has no Docker daemon. Docker image/Compose execution remains an environment check for CI or staging. Native PostgreSQL/PostGIS integration testing and actual API startup did run. The generated CI workflow has not been executed on a remote repository.
+The first remote GitHub workflow passed all 46 .NET tests, migration SQL verification and its original container build. The revised deployment workflow builds natively on the server, as requested; Docker is not a production prerequisite. Native PostgreSQL/PostGIS integration testing and local API startup also passed.
 
-R2, Paystack, Dojah, SMTP/SMS and Firebase credentials were unavailable. Live/sandbox end-to-end provider checks, production TLS/DNS/CORS and real mobile/website integration remain to be performed with those inputs. Push is disabled by default; in-app notifications work independently. SignalR was optional and is not implemented.
+R2, Paystack, Dojah, SMTP/SMS and Firebase credentials were unavailable. Live/sandbox end-to-end provider checks, production CORS and real mobile/website integration remain to be performed with those inputs. Push is disabled by default; in-app notifications work independently. SignalR was optional and is not implemented.
 
 The earlier automatic-approval usage-limit interruption was resolved; SQL export, publishing and the dependency audit subsequently completed.
 
@@ -59,6 +59,6 @@ The earlier automatic-approval usage-limit interruption was resolved; SQL export
 4. Supply the property-type catalog and approved currency list. `NGN` is the configurable development default; no production catalog was invented.
 5. Confirm publication revision workflow, retention/orphan cleanup and any document malware-scanning provider. Current published content is immutable and replacements require a new reviewed listing.
 6. Choose production provider accounts, delivery settings, key-ring backup/encryption, monitoring/alerting and distributed edge rate limiting when scaling beyond one process.
-7. Verify the actual deployment target and existing website/database inventory, then perform backup/restore rehearsal and staging/provider checks before a production release.
+7. Complete the existing database inventory and server setup, then perform backup/restore rehearsal and staging/provider checks before a production release.
 
 This is an implemented and locally verified backend release candidate. It is not a claim that an unconfigured deployment is ready to accept production traffic.

@@ -1,0 +1,31 @@
+[Unit]
+Description=JajaRent native ASP.NET Core API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jajaadmin
+Group=jajaadmin
+# Replace DEPLOY_ROOT_TO_CONFIRM with the exact approved absolute directory.
+WorkingDirectory=DEPLOY_ROOT_TO_CONFIRM/current/publish
+# Verify the dotnet executable path on the server before installing this unit.
+ExecStart=/usr/bin/dotnet DEPLOY_ROOT_TO_CONFIRM/current/publish/JajaRent.Api.dll
+EnvironmentFile=/etc/jajarent/api.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+Environment=DataProtection__KeyPath=/var/lib/jajarent/keys
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+SyslogIdentifier=jajarent-api
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jajarent/keys
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

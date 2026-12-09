@@ -1,72 +1,88 @@
-# GitHub Actions setup for Jajarentapi
+# Native GitHub Actions deployment
 
-Repository: https://github.com/arhziz/Jajarentapi
+Repository: [arhziz/Jajarentapi](https://github.com/arhziz/Jajarentapi).
 
-Your laptop does not need .NET 10 or Docker to use this workflow. GitHub-hosted runners install the SDK, start PostGIS, build and test the solution, and build the container.
+Your laptop does not need the .NET 10 SDK. GitHub installs it for CI, and the VPS needs it to build the release. Production uses a native ASP.NET Core process managed by systemd. There is no Docker build, container registry publication or Docker dependency on the VPS. The isolated PostGIS service used by GitHub's integration tests runs only on GitHub's runner. Existing Docker files are optional local-development tooling.
 
-## What runs
+## Verified server inventory
 
-- Pull requests targeting `main`: build, tests, migration SQL consistency, deployment-script tests, and Docker build. No production secrets or publishing jobs are used.
-- Pushes to `main`: the same checks, followed by publication of a multi-architecture image to `ghcr.io/arhziz/jajarentapi:sha-<commit>`.
-- The release image is deployed by immutable digest, not by a mutable `latest` tag.
-- Automatic production deployment runs only when repository variable `DEPLOY_ENABLED` is exactly `true`.
-- A manual run from `main` with the `deploy` checkbox selected can perform the first deployment after configuration.
+Read-only SSH inspection on 2026-12-09 found:
 
-Official actions are pinned to commit hashes. Deployments cannot cancel one another mid-migration; the server also takes a deployment lock. Database backups happen before migrations. A failed rollout attempts to restore the previous API image and keeps the database/backup; no database down-migration or website deletion is performed.
+- Host `104.207.66.64`, user `jajaadmin`, Ubuntu 24.04.
+- ASP.NET Core and .NET runtime 10.0.15 at `/usr/bin/dotnet`; no SDK listed.
+- PostgreSQL 16 running on loopback port 5432. PostGIS availability and application database access still need verification.
+- Nginx already has the `api.jajarent.com` HTTPS certificate and HTTP redirect. Its API location currently returns a gateway placeholder instead of proxying an application.
+- No JajaRent systemd service and no listener on port 8080 were found.
+- `/var/www/html` exists. The dedicated API deployment directory under `/var` has not been confirmed.
+- SSH works with the local key after unlocking it. Administrative commands require a sudo password; no server files were modified by this inspection.
 
-## Configure GitHub
+## Workflow
 
-Create an environment named **production** under Settings → Environments. Restrict its deployment branch to `main`; configure required reviewers if your release process calls for them.
+Pull requests and pushes to `main` restore locked NuGet dependencies, build, run unit/integration tests, compare EF-generated SQL with the committed migration script, and test release failure handling. Official Actions are pinned to commits.
 
-Add these **production environment secrets**:
+After CI passes, deployment runs only for a push with repository variable `DEPLOY_ENABLED=true`, or a manual run from `main` with `deploy` selected. GitHub transfers committed backend source to `DEPLOY_PATH/releases/<commit>-<run>-<attempt>`. Local `.env` files and build output are excluded by `git archive`.
+
+On the VPS, a deployment lock serializes releases. The script restores/publishes in the new release directory, takes a PostgreSQL backup and validates its catalog, migrates/seeds with the migration identity, switches the `current` symlink, and restarts only `jajarent-api.service`. Loopback and public HTTPS readiness must both return `Healthy`, so an Nginx placeholder cannot pass. Failed activation/readiness attempts to restore the prior release and still fails the job. The schema is not rolled back automatically.
+
+## SSH key and GitHub configuration
+
+Keep the private key off the server and out of source control. Its public key belongs in `jajaadmin`'s `~/.ssh/authorized_keys`; the existing key already authenticates when unlocked. For local access, run `ssh-add --apple-use-keychain ~/.ssh/jajarent_admin` and enter the passphrase in Terminal.
+
+Create the GitHub environment **production**, restrict it to `main`, and add these environment secrets:
 
 | Secret | Value |
 |---|---|
-| `SSH_HOST` | Verified server IPv4 address or DNS hostname |
-| `SSH_USER` | Dedicated SSH deployment username |
-| `SSH_PRIVATE_KEY` | Private deployment key; its public key belongs in that user's authorized_keys |
-| `SSH_KNOWN_HOSTS` | Verified OpenSSH known_hosts entry for the server, including `[host]:port` for a nondefault port |
+| `SSH_HOST` | `104.207.66.64` |
+| `SSH_USER` | `jajaadmin` |
+| `SSH_PRIVATE_KEY` | Contents of the local private deployment key, entered directly into GitHub Secrets |
+| `SSH_KEY_PASSPHRASE` | Key passphrase; omit only for an unencrypted key |
+| `SSH_KNOWN_HOSTS` | Verified OpenSSH known_hosts entry for this server |
 
-Verify the SSH host key using the server console or another trusted channel. The workflow does not disable host-key checks or trust an unverified key fetched during deployment. Do not paste a private key in chat or commit it.
+The workflow unlocks an encrypted key through an ephemeral SSH agent and askpass helper; it does not write the passphrase or decrypted key to disk. The agent and temporary key files are removed on exit. Verify the server host-key fingerprint using a trusted console before configuring known_hosts; do not disable host-key checking.
 
 Add these **production environment variables**:
 
 | Variable | Value |
 |---|---|
-| `SSH_PORT` | SSH port; defaults to `22` |
-| `DEPLOY_PATH` | Dedicated deployment root, for example `/opt/jajarent-api`; absolute, no spaces/dots/trailing slash |
-| `APPROVED_MIGRATIONS_SHA256` | SHA-256 of the reviewed `backend/deploy/migrations.sql` |
+| `SSH_PORT` | `22` (default) |
+| `DEPLOY_PATH` | Confirm the full dedicated absolute path under `/var`, for example `/var/www/jajarent-api`; no spaces, dots or trailing slash |
+| `APPROVED_MIGRATIONS_SHA256` | SHA-256 of reviewed `backend/deploy/migrations.sql`, displayed in CI summary |
 
-The build summary displays the SQL hash, and the `deployment-review-<commit>` artifact contains the SQL. Review it against the existing database before setting the hash. Unchanged schemas can deploy automatically; a changed migration script must be reviewed and its approved hash updated. This protects the existing database while allowing ordinary application updates.
+The initial script's hash is `e184f5cacf477dbeec8a1c37075fca2ed3d03b05bb34e9b3db56b9b274c2c91c`. Review it against the intended database before configuring the variable. When migrations change, review the new SQL and update the hash.
 
-Keep **repository variable** `DEPLOY_ENABLED` unset or `false` until the first deployment is configured and verified. Set it to `true` to enable deployment on future successful pushes to `main`. It must be a repository variable because job eligibility is evaluated before environment variables are loaded.
+Keep **repository variable** `DEPLOY_ENABLED` unset or `false` until server setup and a first manual deployment succeed. This must be a repository variable because job eligibility is evaluated before environment variables are loaded. Application and database credentials stay in protected files on the VPS.
 
-The built-in `GITHUB_TOKEN` publishes the image with job-scoped `packages: write`. No personal access token is committed or needed for Actions publishing. GitHub container packages have their own visibility; a public source repository does not guarantee a public image. For private packages, preconfigure the server's Docker login with a read-only `read:packages` credential. Alternatively, deliberately make the package public. Workflow logs display only the image digest, never registry credentials.
+See [GitHub's secrets instructions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) for adding secrets through the UI or CLI. Do not paste private keys or passphrases into source files or command arguments.
 
-## Prepare the Ubuntu server
+## One-time server setup
 
-Do this after confirming the actual host, current website configuration and database. No target is assumed in the repository.
+An administrator must perform these steps after the exact API directory is confirmed. Preserve the existing website and Nginx certificate configuration.
 
-1. Install Docker Engine/Compose v2, `curl`, `flock`, and PostgreSQL client tools compatible with the production database. The server does not need .NET 10 because the runtime is in the container.
-2. Create the dedicated deployment directory, owned by the deployment user, and a protected backup directory outside the repository. Docker access is privileged; grant it only to this deployment operator.
-3. Install protected runtime configuration at `/etc/jajarent/api.env` using the settings in the backend README. Set Production, real database/provider settings, approved business policy, JWT secret and AllowedHosts. Include the loopback health hostname in AllowedHosts as well as the actual API hostname.
-4. Install `/etc/jajarent/migration.env` with the same application configuration but a migration-capable database identity if runtime permissions are restricted. Both identities must point to the same intended database. Preinstall PostGIS if only the database operator can create extensions.
-5. Install `deploy.env.example` as `/etc/jajarent/deploy.env`, replace placeholders, and protect it from untrusted writes. This file uses shell syntax and references the configuration/credential files; it contains no API keys. Its `DEPLOY_CONFIG` override is intended for controlled tests only.
-6. Configure `/etc/jajarent/pg_service.conf` and a mode-0600 `/etc/jajarent/pgpass` for a backup role. The `PGSERVICE` database must match the runtime/migration database. Verify a real restore to a separate database before production deployment.
-7. Create `/var/lib/jajarent/keys`, writable by container UID 1654, and protect/back up that key ring. Preserve it between deployments. Set up encryption for the key directory/backup at the infrastructure level.
-8. Configure read-only GHCR access if the image is private. Confirm `docker pull ghcr.io/arhziz/jajarentapi@sha256:<published-digest>` works without exposing the credential.
-9. Add the separate Nginx API vhost and TLS certificate from the deployment runbook. Preserve the existing website. Confirm the selected loopback port is unused and set `API_PORT`, `LOCAL_HEALTH_URL`, `API_ORIGIN`, CORS and trusted proxy settings consistently.
+1. Install the **.NET 10 SDK**, using the appropriate Ubuntu package source from [Microsoft's Ubuntu installation instructions](https://learn.microsoft.com/en-us/dotnet/core/install/linux-ubuntu-install). The runtime alone cannot build. Verify `dotnet --list-sdks` and `dotnet --list-runtimes`. Install `python3`, `curl`, `util-linux` (flock), PostgreSQL 16 client tools and PostGIS for PostgreSQL 16 if absent. The server needs outbound NuGet access.
+2. Create the dedicated deployment directory and `/var/backups/jajarent`, owned by `jajaadmin` with mode 0700. Create `/etc/jajarent` protected from other users, and `/var/lib/jajarent/keys` owned by `jajaadmin` with mode 0700. Preserve and back up this key ring across releases.
+3. Create `/etc/jajarent/api.env` and `/etc/jajarent/migration.env`, readable by `jajaadmin`, mode 0600. Use the [backend configuration reference](../README.md), with real PostgreSQL/provider configuration. Both must target the same database; the migration identity needs schema/PostGIS privileges. Set `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:8080`, `AllowedHosts=api.jajarent.com;127.0.0.1;localhost`, and `DataProtection__KeyPath=/var/lib/jajarent/keys`. Use approved policy, a random JWT signing key, SMTP and R2 settings. Production rejects development mock/pickup adapters. Keep disabled features disabled until configured.
+4. Use one `KEY=value` per line in both environment files. Values can be enclosed in matching quotes; avoid multiline values, escape sequences and shell expressions. They are read as data, not sourced. Keep runtime/migration values consistent except for database privileges. The service's environment file must retain the Production/loopback/key-path values above.
+5. Copy `deploy.env.example` to `/etc/jajarent/deploy.env`. This operator-owned file uses shell syntax; quote values containing spaces. Configure `/etc/jajarent/pg_service.conf` and mode-0600 `/etc/jajarent/pgpass` for a backup identity. Ensure the backup service targets the same database as the app. Verify an actual restore to a separate database; `pg_restore --list` alone is not a restore rehearsal.
+6. Copy `jajarent-api.service.example` to `/etc/systemd/system/jajarent-api.service`, replacing `DEPLOY_ROOT_TO_CONFIRM` with the confirmed directory and verifying the dotnet path. Run `sudo systemctl daemon-reload` and `sudo systemctl enable jajarent-api.service`. The first release creates `current/publish`; do not start the service until that exists.
+7. Through `visudo`, grant `jajaadmin` passwordless access to **only** `/usr/bin/systemctl restart jajarent-api.service` (verify `command -v systemctl`). Example sudoers entry: `jajaadmin ALL=(root) NOPASSWD: /usr/bin/systemctl restart jajarent-api.service`. The script uses `sudo -n`; CI cannot respond to a sudo password prompt. Do not grant unrestricted passwordless sudo.
+8. Back up the existing API vhost. Replace its placeholder `location /` with the proxy location from `nginx.conf.example`, preserving Certbot's TLS settings and HTTP redirect. Keep port 8080 bound to loopback. Run `sudo nginx -t` before reload. Leave other vhosts unchanged. Configure exact website CORS origins; the loopback proxy is trusted by default.
 
-Application secrets stay on the server; GitHub receives only SSH access secrets. The workflow transfers three files—Compose, release script and reviewed SQL—to `DEPLOY_PATH/releases/<commit>-<run>-<attempt>`. It does not upload `.env`, private keys or database dumps.
+PostgreSQL connection example for `/etc/jajarent/pg_service.conf` (operator must fill database/role):
 
-## First deployment and rollback
+```ini
+[jajarent_backup]
+host=127.0.0.1
+port=5432
+dbname=DATABASE_TO_CONFIRM
+user=BACKUP_ROLE_TO_CONFIRM
+```
 
-After a successful build/publish, inspect the migration artifact, configure production secrets/variables and server files, then run **JajaRent CI and deployment** from the Actions tab on `main`, selecting `deploy`.
+The corresponding pgpass entry is `host:port:database:user:password`; use the real values only on the server, escape libpq special characters, and keep mode 0600.
 
-The script records the previous image, takes and validates a database backup, pulls the tested image, migrates/seeds, updates only the `jajarent-api` Compose service, and checks both loopback and HTTPS readiness plus the running image digest. `DEPLOY_PATH/current-image.txt` is written only after success.
+## First release and recovery
 
-If rollout fails, an existing API image is restored and readiness checked. The job still fails so the release is not reported as successful. A first release has no prior image to restore. Additive schema changes remain; restoring a database backup requires the explicit recovery/data-reconciliation process in [README.md](README.md). An image rollback uses the current release's Compose configuration; review configuration-changing releases and retain older release directories for manual recovery.
+Run **JajaRent native CI and deployment** manually from `main` with `deploy` selected after configuration. A successful run records `DEPLOY_PATH/current-commit.txt`. Each release keeps `previous-release.txt`. On the first deployment there is no previous application to restore; a failure is reported explicitly and the backup remains.
 
-To stop automatic deployment, set repository variable `DEPLOY_ENABLED=false`. CI and image publication continue. The workflow and local script tests can be prepared without server credentials, but an actual deployment cannot be verified until those details are supplied.
+For a manual application rollback, acquire the same deployment lock, atomically repoint `current` at the recorded previous release, restart `jajarent-api.service`, and verify both readiness endpoints. Retain previous release directories. Only deploy migrations compatible with the prior application if automatic rollback is required. A migration failure can leave earlier migrations applied; review the database before retrying.
 
-Reference: [GitHub's official container publishing guide](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images).
+Never restore a backup over a live database automatically. Follow [the recovery runbook](README.md) to preserve new writes and the Data Protection key ring. Set `DEPLOY_ENABLED=false` to stop automatic deployment; CI continues.

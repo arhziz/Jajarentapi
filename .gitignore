@@ -34,3 +34,5 @@
 **/current-image.txt
 **/deployment.lock
 **/__pycache__/
+**/previous-release.txt
+**/current-commit.txt

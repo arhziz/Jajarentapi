@@ -1,45 +1,29 @@
-# Deployment runbook
+# Native deployment runbook
 
-No deployment was attempted: this new workspace supplies neither a verified VPS target nor working deployment credentials. Do not infer that `api.jajarent.com` is the target.
+Follow [GITHUB_ACTIONS.md](GITHUB_ACTIONS.md) for the verified host inventory, GitHub Secrets, SDK installation, systemd configuration and first release. Production builds and runs directly on the VPS without Docker.
 
-## Required inputs
+## Release prerequisites
 
-- Actual API DNS name, Ubuntu VPS address and approved SSH identity/operator access.
-- Existing website process, vhost, listening ports, release directory and database inventory, so they can be preserved.
-- Production PostgreSQL connection through a secrets manager; a distinct migration account with PostGIS/schema privileges and a least-privilege runtime account. `CREATE EXTENSION postgis` may require the database operator.
-- Current backup location, tested restore access, approved maintenance window and previous immutable image reference.
-- TLS certificate and explicit website CORS origins; confirm reverse-proxy IPs (`ReverseProxy__KnownProxies__0` etc.). Never trust arbitrary forwarded headers.
-- Random JWT secret, persisted Data Protection key directory owned by container UID 1654, with access controls and encrypted backup.
-- Approved KYC roles/checks, ownership-review policy, property-type catalog, supported currencies and approved promotion packages/prices/durations.
-- R2 account endpoint, bucket-scoped credentials, private/image buckets, image public domain and CORS.
-- Paystack environment-specific API/webhook secrets and HTTPS callback; Dojah App ID/public key/widget/subscription webhook secret and SMS secret/sender ID if enabled.
-- SMTP configuration; optional Firebase project/platform configuration and application default credentials for push.
+Confirm the exact directory under `/var`, the intended PostgreSQL database and backup role, PostGIS, migration privileges, application environment files, and the existing website/vhost inventory. Review `migrations.sql` against the database before configuring its approved SHA-256. Do not apply an initial migration over existing tables without reconciliation.
 
-## Prepare and review
+Production requires real SMTP/R2 configuration, an approved business policy and a strong random JWT secret. Set explicit website CORS origins and retain TLS for authentication and provider webhooks. Configure KYC, payment and push providers only when enabled. Test provider integrations in sandbox mode before using live credentials.
 
-1. Inventory the actual host and website before changing anything. Keep the API in a separate directory, service and vhost. Port 8080 in the example is a configurable placeholder; first verify it is unused.
-2. Build/test the exact source, export/review `deploy/migrations.sql`, and publish an immutable Docker tag/digest. Keep the previous image. Review each pending migration against a copy of the existing database. Do not apply an initial migration over pre-existing tables with the same names without reconciliation.
-3. Create `/etc/jajarent/api.env` from the documented variables, with mode 0600. Use Production environment, the actual AllowedHosts/CORS values, `Product__PolicyConfirmed=true` after approval, SMTP, and real R2 configuration. Development mock/pickup are rejected. Do not include secrets in image layers or shell command arguments.
-4. Create `/var/lib/jajarent/keys`, writable only by the app UID/group. Data Protection keys decrypt stored addresses/tokens; losing them loses access to those values. Keep the key ring across releases and protect it at rest.
-5. Install a **separate** Nginx API vhost from the example. Retain all website vhosts. Validate with `nginx -t` before reload. TLS terminates at Nginx. The container publishes only to loopback. Explicitly configure the Docker bridge proxy address if necessary; default ASP.NET forwarding trust is loopback only.
-6. Configure provider webhooks and storage CORS. Run sandbox smoke tests before live-mode keys. Leave paid promotions disabled until packages/prices are approved.
+The runtime and migration environment files and libpq backup service must reference the same database. Protect their credentials outside source control. Keep `/var/lib/jajarent/keys` across releases: losing the key ring prevents decryption of stored addresses and tokens. Back it up with appropriate access controls and encryption.
 
-## Backup and release
+## Backup and release behavior
 
-GitHub Actions now builds/tests the API, publishes a digest-pinned image and can deploy it over SSH. Follow [GITHUB_ACTIONS.md](GITHUB_ACTIONS.md) for the exact environment secrets, variables and server configuration. Deployment is disabled until configured.
+The release script builds the exact committed source into an isolated directory while the previous process stays running. It acquires a deployment lock, verifies the SQL hash, takes a custom-format PostgreSQL backup, checks its catalog, migrates/seeds, atomically switches `current`, restarts the dedicated API systemd service, and checks local/public readiness. Both readiness responses must be `Healthy`.
 
-`release.sh` runs inside a release directory on the verified VPS. It requires `JAJARENT_IMAGE`, `DEPLOY_ROOT` and `EXPECTED_MIGRATIONS_SHA256` from the deployment job, plus the protected `/etc/jajarent/deploy.env` server configuration. It discovers the previous running API image, locks deployments, verifies the reviewed SQL hash, backs up the configured database, validates the backup catalog, then runs the migration service and rolls out only the API. Both loopback and public HTTPS readiness must pass and the running container must use the requested digest. A failed rollout attempts image rollback while retaining the schema and backup.
+A build, backup or migration failure prevents activation. Failed activation/readiness attempts to restore the previous application release and returns failure. It does not reverse the database schema or remove other website services. Backups and previous releases are retained; plan storage monitoring and retention after a tested recovery policy is established.
 
-The backup service and application connection strings must identify the same database. Backup catalog validation does not replace a restore rehearsal. No `docker compose down -v`, database drop, or website replacement is performed.
+After release, verify authorized login, published-property search, admin rejection for non-admins, sandbox payment/webhook processing when enabled, and denial of another user's private documents. Record the commit, migration IDs, health results and timestamp. Monitor failed requests, oldest unprocessed inbox/outbox items and provider failures.
 
-After release, verify liveness/readiness, authorized login, a published-property search, admin rejection for non-admins, a sandbox transaction/webhook, and a private-document denial to another user. Record the deployed image digest, migration IDs, health results and timestamp. Monitor oldest unprocessed inbox/outbox age, attempts, 5xx rates and provider failures. The implementation has no live deployment record yet.
+## Recovery
 
-## Rollback
+Application rollback restores the prior release symlink and restarts the API while retaining additive schema changes. Keep migrations backward-compatible with the previous application when relying on this mechanism. A first release has no application rollback target.
 
-If the new application is unhealthy, set `JAJARENT_IMAGE` back to the recorded previous image and run `docker compose -f compose.production.yaml up -d --no-deps api`, then verify readiness. Retain additive schema changes so data written by the new version survives. Do not automatically run EF Down migrations on production.
+If database recovery is required, stop writes, retain a fresh forensic backup, restore the pre-release backup to a **new** database and validate it. Switching connection strings requires an explicit reconciliation decision because post-backup writes would otherwise be lost. Preserve the matching Data Protection key ring. Do not automatically run EF Down migrations or overwrite the existing database.
 
-If a migration needs database restoration, stop writes, preserve a fresh forensic backup, restore the pre-release backup to a **new** database and validate it. Switching connection strings requires an explicit data-reconciliation decision because post-backup writes would otherwise be lost. Preserve the matching Data Protection key ring. Do not overwrite the existing database or website without an approved recovery plan.
+## Current validation limits
 
-## Final infrastructure checks
-
-The local machine had no Docker daemon, so the Dockerfile/Compose image execution remains to be checked by CI or the VPS staging environment. Integration tests did run against a temporary native PostgreSQL/PostGIS instance. No production secrets, SMTP/R2/Dojah/Paystack/FCM credentials were available; test adapters are not live provider smoke tests.
+The original GitHub build passed all 46 .NET tests and SQL consistency checks. Native deployment failure handling is covered by isolated script tests. Read-only inspection confirmed SSH, the runtime, PostgreSQL and the HTTPS gateway. No application deployment or live provider test has yet been performed. Server setup still needs the confirmed directory, administrative setup and production configuration.

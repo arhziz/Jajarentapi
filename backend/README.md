@@ -143,10 +143,10 @@ export JAJARENT_TEST_DATABASE='Host=localhost;Port=5432;Username=test_user;Passw
 ./scripts/test.sh
 ```
 
-Tests create and drop only randomly named `jajarent_test_<uuid>` databases. PostGIS must be installed; the test role needs CREATEDB and extension privileges. Integration tests use real Identity, JWT, migrations, PostGIS and HTTP controllers, with deterministic provider adapters. See [delivery status](../docs/delivery-status.md) for measured results and external-service limits. CI also builds the Docker image. Local Docker execution was unavailable on the implementation machine; use CI or a Docker-capable environment for that final check.
+Tests create and drop only randomly named `jajarent_test_<uuid>` databases. PostGIS must be installed; the test role needs CREATEDB and extension privileges. Integration tests use real Identity, JWT, migrations, PostGIS and HTTP controllers, with deterministic provider adapters. See [delivery status](../docs/delivery-status.md) for measured results and external-service limits. Production uses native .NET deployment through GitHub Actions; the Docker files above are optional local-development tooling.
 
 For deployment, follow [deploy/README.md](deploy/README.md). No actual VPS target was established, so nothing has been deployed.
 
 ## GitHub-hosted builds and deployment
 
-Use the [GitHub Actions setup guide](deploy/GITHUB_ACTIONS.md) to build/test on GitHub and deploy Docker images over SSH. Your laptop does not need the .NET 10 SDK for that workflow. Production deployment stays disabled until the server and GitHub environment are configured.
+Use the [GitHub Actions setup guide](deploy/GITHUB_ACTIONS.md) to build/test on GitHub and transfer the tested source over SSH and build/publish it natively on the server. Your laptop does not need the .NET 10 SDK for that workflow. Production deployment stays disabled until the server and GitHub environment are configured.
