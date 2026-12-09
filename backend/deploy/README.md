@@ -4,7 +4,7 @@ Follow [GITHUB_ACTIONS.md](GITHUB_ACTIONS.md) for the verified host inventory, G
 
 ## Release prerequisites
 
-Confirm the exact directory under `/var`, the intended PostgreSQL database and backup role, PostGIS, migration privileges, application environment files, and the existing website/vhost inventory. Review `migrations.sql` against the database before configuring its approved SHA-256. Do not apply an initial migration over existing tables without reconciliation.
+Use the confirmed deployment directory `/var/www/jajarent-api`. Confirm the intended PostgreSQL database and backup role, PostGIS, migration privileges, application environment files, and the existing website/vhost inventory. Review `migrations.sql` against the database before configuring its approved SHA-256. Do not apply an initial migration over existing tables without reconciliation.
 
 Production requires real SMTP/R2 configuration, an approved business policy and a strong random JWT secret. Set explicit website CORS origins and retain TLS for authentication and provider webhooks. Configure KYC, payment and push providers only when enabled. Test provider integrations in sandbox mode before using live credentials.
 
@@ -26,4 +26,4 @@ If database recovery is required, stop writes, retain a fresh forensic backup, r
 
 ## Current validation limits
 
-The original GitHub build passed all 46 .NET tests and SQL consistency checks. Native deployment failure handling is covered by isolated script tests. Read-only inspection confirmed SSH, the runtime, PostgreSQL and the HTTPS gateway. No application deployment or live provider test has yet been performed. Server setup still needs the confirmed directory, administrative setup and production configuration.
+The original GitHub build passed all 46 .NET tests and SQL consistency checks. Native deployment failure handling is covered by isolated script tests. Read-only inspection confirmed SSH, the runtime, PostgreSQL and the HTTPS gateway. No application deployment or live provider test has yet been performed. The directory is confirmed as `/var/www/jajarent-api`; its creation, administrative setup and production configuration remain outstanding.

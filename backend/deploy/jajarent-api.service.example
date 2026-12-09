@@ -7,10 +7,10 @@ Wants=network-online.target
 Type=simple
 User=jajaadmin
 Group=jajaadmin
-# Replace DEPLOY_ROOT_TO_CONFIRM with the exact approved absolute directory.
-WorkingDirectory=DEPLOY_ROOT_TO_CONFIRM/current/publish
+# Deployment directory confirmed by the server operator.
+WorkingDirectory=/var/www/jajarent-api/current/publish
 # Verify the dotnet executable path on the server before installing this unit.
-ExecStart=/usr/bin/dotnet DEPLOY_ROOT_TO_CONFIRM/current/publish/JajaRent.Api.dll
+ExecStart=/usr/bin/dotnet /var/www/jajarent-api/current/publish/JajaRent.Api.dll
 EnvironmentFile=/etc/jajarent/api.env
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:8080

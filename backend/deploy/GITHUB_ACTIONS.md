@@ -13,7 +13,7 @@ Read-only SSH inspection on 2026-12-09 found:
 - PostgreSQL 16 running on loopback port 5432. PostGIS availability and application database access still need verification.
 - Nginx already has the `api.jajarent.com` HTTPS certificate and HTTP redirect. Its API location currently returns a gateway placeholder instead of proxying an application.
 - No JajaRent systemd service and no listener on port 8080 were found.
-- `/var/www/html` exists. The dedicated API deployment directory under `/var` has not been confirmed.
+- `/var/www/html` exists. The user confirmed `/var/www/jajarent-api` as the dedicated API deployment directory.
 - SSH works with the local key after unlocking it. Administrative commands require a sudo password; no server files were modified by this inspection.
 
 ## Workflow
@@ -45,7 +45,7 @@ Add these **production environment variables**:
 | Variable | Value |
 |---|---|
 | `SSH_PORT` | `22` (default) |
-| `DEPLOY_PATH` | Confirm the full dedicated absolute path under `/var`, for example `/var/www/jajarent-api`; no spaces, dots or trailing slash |
+| `DEPLOY_PATH` | `/var/www/jajarent-api` (confirmed; workflow default). Override only if the systemd paths are updated too |
 | `APPROVED_MIGRATIONS_SHA256` | SHA-256 of reviewed `backend/deploy/migrations.sql`, displayed in CI summary |
 
 The initial script's hash is `e184f5cacf477dbeec8a1c37075fca2ed3d03b05bb34e9b3db56b9b274c2c91c`. Review it against the intended database before configuring the variable. When migrations change, review the new SQL and update the hash.
@@ -56,14 +56,14 @@ See [GitHub's secrets instructions](https://docs.github.com/en/actions/how-tos/w
 
 ## One-time server setup
 
-An administrator must perform these steps after the exact API directory is confirmed. Preserve the existing website and Nginx certificate configuration.
+The deployment directory is confirmed as `/var/www/jajarent-api`. An administrator must perform the following setup. Preserve the existing website and Nginx certificate configuration.
 
 1. Install the **.NET 10 SDK**, using the appropriate Ubuntu package source from [Microsoft's Ubuntu installation instructions](https://learn.microsoft.com/en-us/dotnet/core/install/linux-ubuntu-install). The runtime alone cannot build. Verify `dotnet --list-sdks` and `dotnet --list-runtimes`. Install `python3`, `curl`, `util-linux` (flock), PostgreSQL 16 client tools and PostGIS for PostgreSQL 16 if absent. The server needs outbound NuGet access.
-2. Create the dedicated deployment directory and `/var/backups/jajarent`, owned by `jajaadmin` with mode 0700. Create `/etc/jajarent` protected from other users, and `/var/lib/jajarent/keys` owned by `jajaadmin` with mode 0700. Preserve and back up this key ring across releases.
+2. Create `/var/www/jajarent-api` and `/var/backups/jajarent`, owned by `jajaadmin` with mode 0700. Create `/etc/jajarent` protected from other users, and `/var/lib/jajarent/keys` owned by `jajaadmin` with mode 0700. Preserve and back up this key ring across releases.
 3. Create `/etc/jajarent/api.env` and `/etc/jajarent/migration.env`, readable by `jajaadmin`, mode 0600. Use the [backend configuration reference](../README.md), with real PostgreSQL/provider configuration. Both must target the same database; the migration identity needs schema/PostGIS privileges. Set `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_URLS=http://127.0.0.1:8080`, `AllowedHosts=api.jajarent.com;127.0.0.1;localhost`, and `DataProtection__KeyPath=/var/lib/jajarent/keys`. Use approved policy, a random JWT signing key, SMTP and R2 settings. Production rejects development mock/pickup adapters. Keep disabled features disabled until configured.
 4. Use one `KEY=value` per line in both environment files. Values can be enclosed in matching quotes; avoid multiline values, escape sequences and shell expressions. They are read as data, not sourced. Keep runtime/migration values consistent except for database privileges. The service's environment file must retain the Production/loopback/key-path values above.
 5. Copy `deploy.env.example` to `/etc/jajarent/deploy.env`. This operator-owned file uses shell syntax; quote values containing spaces. Configure `/etc/jajarent/pg_service.conf` and mode-0600 `/etc/jajarent/pgpass` for a backup identity. Ensure the backup service targets the same database as the app. Verify an actual restore to a separate database; `pg_restore --list` alone is not a restore rehearsal.
-6. Copy `jajarent-api.service.example` to `/etc/systemd/system/jajarent-api.service`, replacing `DEPLOY_ROOT_TO_CONFIRM` with the confirmed directory and verifying the dotnet path. Run `sudo systemctl daemon-reload` and `sudo systemctl enable jajarent-api.service`. The first release creates `current/publish`; do not start the service until that exists.
+6. Copy `jajarent-api.service.example` to `/etc/systemd/system/jajarent-api.service`, which already uses `/var/www/jajarent-api`, and verify the dotnet path. Run `sudo systemctl daemon-reload` and `sudo systemctl enable jajarent-api.service`. The first release creates `current/publish`; do not start the service until that exists.
 7. Through `visudo`, grant `jajaadmin` passwordless access to **only** `/usr/bin/systemctl restart jajarent-api.service` (verify `command -v systemctl`). Example sudoers entry: `jajaadmin ALL=(root) NOPASSWD: /usr/bin/systemctl restart jajarent-api.service`. The script uses `sudo -n`; CI cannot respond to a sudo password prompt. Do not grant unrestricted passwordless sudo.
 8. Back up the existing API vhost. Replace its placeholder `location /` with the proxy location from `nginx.conf.example`, preserving Certbot's TLS settings and HTTP redirect. Keep port 8080 bound to loopback. Run `sudo nginx -t` before reload. Leave other vhosts unchanged. Configure exact website CORS origins; the loopback proxy is trusted by default.
 

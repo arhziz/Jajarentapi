@@ -103,6 +103,6 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KEY_PASSPHRASE: ${{ secrets.SSH_KEY_PASSPHRASE }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/jajarent-api' }}
           APPROVED_MIGRATIONS_SHA256: ${{ vars.APPROVED_MIGRATIONS_SHA256 }}
         run: backend/deploy/deploy-over-ssh.sh

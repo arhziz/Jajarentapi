@@ -43,7 +43,7 @@ Test reports are under ignored `backend/TestResults/`; publish output is under i
 
 ## Not deployed / external verification outstanding
 
-No application deployment is claimed. SSH inspection now confirms `jajaadmin@104.207.66.64`, Ubuntu 24.04, PostgreSQL 16 and an HTTPS Nginx gateway for `api.jajarent.com`. The dedicated directory, administrative setup, database access and production provider settings remain outstanding. See the [current server inventory](../backend/deploy/GITHUB_ACTIONS.md).
+No application deployment is claimed. SSH inspection now confirms `jajaadmin@104.207.66.64`, Ubuntu 24.04, PostgreSQL 16 and an HTTPS Nginx gateway for `api.jajarent.com`. The deployment directory is confirmed as `/var/www/jajarent-api`; directory creation, administrative setup, database access and production provider settings remain outstanding. See the [current server inventory](../backend/deploy/GITHUB_ACTIONS.md).
 
 The first remote GitHub workflow passed all 46 .NET tests, migration SQL verification and its original container build. The revised deployment workflow builds natively on the server, as requested; Docker is not a production prerequisite. Native PostgreSQL/PostGIS integration testing and local API startup also passed.
 
