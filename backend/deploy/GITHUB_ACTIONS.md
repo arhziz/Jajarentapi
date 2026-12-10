@@ -12,7 +12,7 @@ The API uses the existing VPS and **one database**:
 | Internal listener | `http://127.0.0.1:8080` |
 | Swagger | `https://api.jajarent.com/swagger/index.html` |
 
-Nginx, HTTPS, PostgreSQL/PostGIS and the .NET 10 SDK are already installed. The API has been published, the existing database backed up and migrated, and loopback readiness/Swagger checks passed. Systemd/Nginx installation is the remaining administrator step at this checkpoint.
+Nginx, HTTPS, PostgreSQL/PostGIS and the .NET 10 SDK are already installed. The API has been published, the existing database backed up and migrated, and loopback readiness/Swagger checks passed. Systemd and Nginx are installed; public HTTPS readiness and Swagger checks passed on 2026-12-10.
 
 ## Finish the one-time installation
 

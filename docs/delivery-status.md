@@ -43,7 +43,7 @@ Test reports are under ignored `backend/TestResults/`; publish output is under i
 
 ## Not deployed / external verification outstanding
 
-On 2026-12-10 the API was built and published on the existing VPS. The existing `jajarent_prod` database was backed up, migrated and seeded using `jajarent_prod_user`; no new database was created. All 27 unit tests and six new Production-startup tests passed on the VPS. Production loopback checks returned HTTP 200 for readiness, Swagger, properties and amenities, and HTTP 401 for an unauthenticated protected route. Permanent systemd/Nginx installation still requires the staged administrator command at this checkpoint. See the [setup guide](../backend/deploy/GITHUB_ACTIONS.md).
+On 2026-12-10 the API was built and published on the existing VPS. The existing `jajarent_prod` database was backed up, migrated and seeded using `jajarent_prod_user`; no new database was created. All 27 unit tests and six new Production-startup tests passed on the VPS. Production loopback checks returned HTTP 200 for readiness, Swagger, properties and amenities, and HTTP 401 for an unauthenticated protected route. Systemd is active and enabled at boot. Public HTTPS checks also passed for readiness (`Healthy`), Swagger (77 operations), properties and amenities; protected routes returned HTTP 401 without credentials. See the [setup guide](../backend/deploy/GITHUB_ACTIONS.md).
 
 The first remote GitHub workflow passed all 46 .NET tests, migration SQL verification and its original container build. The revised deployment workflow builds natively on the server, as requested; Docker is not a production prerequisite. Native PostgreSQL/PostGIS integration testing and local API startup also passed.
 

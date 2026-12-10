@@ -63,7 +63,7 @@ if path.exists():
  if config.has_section('jajarent_backup'):
   config['jajarent_backup']['dbname']='jajarent_prod'
   config['jajarent_backup']['user']='jajarent_prod_user'
-  with path.open('w') as file: config.write(file)
+  with path.open('w') as file: config.write(file, space_around_delimiters=False)
 PY
 # GitHub Actions may restart this API only; no unrestricted sudo is needed.
 sudoers="$(mktemp)"
