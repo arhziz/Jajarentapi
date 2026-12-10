@@ -5,8 +5,12 @@ var builder = WebApplication.CreateBuilder(
 );
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize =
-    builder.Configuration.GetValue<long>("Http:MaxRequestBodySize", 1048576));
+builder.WebHost.ConfigureKestrel(o =>
+    o.Limits.MaxRequestBodySize = builder.Configuration.GetValue<long>(
+        "Http:MaxRequestBodySize",
+        1048576
+    )
+);
 
 ApplicationConfiguration.Configure(builder);
 PersistenceRegistration.Configure(builder);
@@ -17,7 +21,8 @@ ApiRegistration.Configure(builder);
 HttpSecurityRegistration.Configure(builder);
 
 var app = builder.Build();
-if (await MaintenanceCommands.ExecuteAsync(app, args)) return;
+if (await MaintenanceCommands.ExecuteAsync(app, args))
+    return;
 RequestPipeline.Configure(app);
 app.Run();
 
