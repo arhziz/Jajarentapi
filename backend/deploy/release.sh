@@ -9,20 +9,23 @@ umask 077
 release_dir="$(pwd -P)"
 [[ "$release_dir" == "$DEPLOY_ROOT/releases/"* ]] || { echo 'Run from a release directory under DEPLOY_ROOT' >&2; exit 1; }
 : "${DEPLOY_CONFIG:=/etc/jajarent/deploy.env}"
-[[ -r "$DEPLOY_CONFIG" ]] || { echo 'Missing protected server deployment configuration' >&2; exit 1; }
-# Only this trusted operator-owned file is sourced. API secret files are parsed as data.
-set -a
-source "$DEPLOY_CONFIG"
-set +a
-: "${PGSERVICE:?Set the backup connection service}"
-: "${BACKUP_DIR:?Set a protected backup directory outside the repository}"
-: "${API_ORIGIN:?Set the verified API origin}"
-: "${LOCAL_HEALTH_URL:?Set the loopback readiness URL}"
-: "${PGSERVICEFILE:?Set a protected libpq service file}"
-: "${PGPASSFILE:?Set a protected libpq password file}"
+# Optional overrides; the existing VPS needs only api.env and its libpq backup files.
+if [[ -f "$DEPLOY_CONFIG" ]]; then
+  set -a
+  source "$DEPLOY_CONFIG"
+  set +a
+fi
+: "${PGSERVICE:=jajarent_backup}"
+: "${BACKUP_DIR:=/var/backups/jajarent}"
+: "${API_ORIGIN:=https://api.jajarent.com}"
+: "${LOCAL_HEALTH_URL:=http://127.0.0.1:8080/health/ready}"
+: "${PGSERVICEFILE:=/etc/jajarent/pg_service.conf}"
+: "${PGPASSFILE:=/etc/jajarent/pgpass}"
+export PGSERVICE PGSERVICEFILE PGPASSFILE
 : "${JAJARENT_API_ENV:=/etc/jajarent/api.env}"
-: "${JAJARENT_MIGRATION_ENV:=/etc/jajarent/migration.env}"
+: "${JAJARENT_MIGRATION_ENV:=$JAJARENT_API_ENV}"
 : "${DATA_PROTECTION_PATH:=/var/lib/jajarent/keys}"
+export DATA_PROTECTION_PATH
 : "${SERVICE_NAME:=jajarent-api.service}"
 [[ "$SERVICE_NAME" == jajarent-api.service ]] || { echo 'This deployer only manages jajarent-api.service' >&2; exit 1; }
 [[ "$API_ORIGIN" == https://* || "$API_ORIGIN" == http://* ]] || exit 1

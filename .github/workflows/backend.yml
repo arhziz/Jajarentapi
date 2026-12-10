@@ -62,6 +62,7 @@ jobs:
           sha256sum deploy/migrations.sql >> "$GITHUB_STEP_SUMMARY"
       - name: Validate deployment scripts
         run: |
+          bash -n deploy/install-service.sh
           bash -n deploy/release.sh
           bash -n deploy/deploy-over-ssh.sh
           python3 -m unittest discover -s deploy/tests -v

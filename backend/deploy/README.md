@@ -1,29 +1,21 @@
-# Native deployment runbook
+# Native API operations
 
-Follow [GITHUB_ACTIONS.md](GITHUB_ACTIONS.md) for the verified host inventory, GitHub Secrets, SDK installation, systemd configuration and first release. Production builds and runs directly on the VPS without Docker.
+Use the [server setup guide](GITHUB_ACTIONS.md) to finish the existing VPS installation. The API uses one database, `jajarent_prod`, and its existing `jajarent_prod_user` identity. Runtime and migrations share `/etc/jajarent/api.env`.
 
-## Release prerequisites
+## Configuration
 
-Use the confirmed deployment directory `/var/www/jajarent-api`. Confirm the intended PostgreSQL database and backup role, PostGIS, migration privileges, application environment files, and the existing website/vhost inventory. Review `migrations.sql` against the database before configuring its approved SHA-256. Do not apply an initial migration over existing tables without reconciliation.
+`appsettings.json` provides defaults; protected server environment variables provide the production connection string and JWT secret. `Swagger__Enabled=true` enables Swagger in Production. Optional delivery/storage/payment/KYC providers can remain disabled until their credentials are available. Their endpoints remain unavailable where the provider is required.
 
-Production requires real SMTP/R2 configuration, an approved business policy and a strong random JWT secret. Set explicit website CORS origins and retain TLS for authentication and provider webhooks. Configure KYC, payment and push providers only when enabled. Test provider integrations in sandbox mode before using live credentials.
+Keep `/var/lib/jajarent/keys` across application updates. These keys protect stored addresses and tokens. Do not replace them when rebuilding the API.
 
-The runtime and migration environment files and libpq backup service must reference the same database. Protect their credentials outside source control. Keep `/var/lib/jajarent/keys` across releases: losing the key ring prevents decryption of stored addresses and tokens. Back it up with appropriate access controls and encryption.
+## Updates and backups
 
-## Backup and release behavior
+GitHub Actions tests the code, builds on the server and restarts only the API service. It takes a backup of `jajarent_prod` before applying migrations, checks the backup catalog, and requires both loopback and public readiness. Backup catalog validation does not replace a restore rehearsal.
 
-The release script builds the exact committed source into an isolated directory while the previous process stays running. It acquires a deployment lock, verifies the SQL hash, takes a custom-format PostgreSQL backup, checks its catalog, migrates/seeds, atomically switches `current`, restarts the dedicated API systemd service, and checks local/public readiness. Both readiness responses must be `Healthy`.
-
-A build, backup or migration failure prevents activation. Failed activation/readiness attempts to restore the previous application release and returns failure. It does not reverse the database schema or remove other website services. Backups and previous releases are retained; plan storage monitoring and retention after a tested recovery policy is established.
-
-After release, verify authorized login, published-property search, admin rejection for non-admins, sandbox payment/webhook processing when enabled, and denial of another user's private documents. Record the commit, migration IDs, health results and timestamp. Monitor failed requests, oldest unprocessed inbox/outbox items and provider failures.
+The existing `/etc/jajarent/pg_service.conf` entry named `jajarent_backup` is a **connection label**, not a separate database. It must set `dbname=jajarent_prod` and `user=jajarent_prod_user`; its password remains in the protected pgpass file. A separate backup role or migration database is not required.
 
 ## Recovery
 
-Application rollback restores the prior release symlink and restarts the API while retaining additive schema changes. Keep migrations backward-compatible with the previous application when relying on this mechanism. A first release has no application rollback target.
+If a new application fails readiness, the release script attempts to restore the previous application and reports failure. It retains the database schema and backup. Keep migrations compatible with the previous application when relying on this rollback.
 
-If database recovery is required, stop writes, retain a fresh forensic backup, restore the pre-release backup to a **new** database and validate it. Switching connection strings requires an explicit reconciliation decision because post-backup writes would otherwise be lost. Preserve the matching Data Protection key ring. Do not automatically run EF Down migrations or overwrite the existing database.
-
-## Current validation limits
-
-The original GitHub build passed all 46 .NET tests and SQL consistency checks. Native deployment failure handling is covered by isolated script tests. Read-only inspection confirmed SSH, the runtime, PostgreSQL and the HTTPS gateway. No application deployment or live provider test has yet been performed. The directory is confirmed as `/var/www/jajarent-api`; its creation, administrative setup and production configuration remain outstanding.
+Database restoration is a separate recovery operation. Preserve new writes and the Data Protection key ring before making any restore decision; do not automatically overwrite a live database or run down-migrations.

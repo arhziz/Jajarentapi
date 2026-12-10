@@ -54,23 +54,36 @@ if (jwt.AccessMinutes is < 1 or > 30 || jwt.RefreshDays is < 1 or > 90)
     throw new InvalidOperationException("Invalid JWT lifetime configuration.");
 if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
 {
-    if (!product.PolicyConfirmed)
-        throw new InvalidOperationException(
-            "Production requires explicit Product:PolicyConfirmed after business policy review."
-        );
     if (dojah.Mode == "Mock" || delivery.Mode == "Pickup")
         throw new InvalidOperationException("Development providers cannot run in production.");
-    if (delivery.Mode != "Smtp" || string.IsNullOrWhiteSpace(delivery.SmtpHost))
-        throw new InvalidOperationException("Production requires SMTP configuration.");
+    if (delivery.Mode is not ("Disabled" or "Smtp"))
+        throw new InvalidOperationException(
+            "Delivery:Mode must be Disabled or Smtp in production."
+        );
+    if (delivery.Mode == "Smtp" && string.IsNullOrWhiteSpace(delivery.SmtpHost))
+        throw new InvalidOperationException("Enabled email delivery requires SMTP configuration.");
+    var storageConfigured = new[]
+    {
+        r2.Endpoint,
+        r2.AccessKey,
+        r2.SecretKey,
+        r2.PrivateBucket,
+        r2.ImageBucket,
+        r2.PublicMediaDomain,
+    }.Any(value => !string.IsNullOrWhiteSpace(value));
     if (
-        !Uri.TryCreate(r2.Endpoint, UriKind.Absolute, out var endpoint)
-        || endpoint.Scheme != "https"
-        || string.IsNullOrWhiteSpace(r2.AccessKey)
-        || string.IsNullOrWhiteSpace(r2.SecretKey)
-        || string.IsNullOrWhiteSpace(r2.PrivateBucket)
-        || r2.ImageBucket == r2.PrivateBucket
-        || !Uri.TryCreate(r2.PublicMediaDomain, UriKind.Absolute, out var media)
-        || media.Scheme != "https"
+        storageConfigured
+        && (
+            !Uri.TryCreate(r2.Endpoint, UriKind.Absolute, out var endpoint)
+            || endpoint.Scheme != "https"
+            || string.IsNullOrWhiteSpace(r2.AccessKey)
+            || string.IsNullOrWhiteSpace(r2.SecretKey)
+            || string.IsNullOrWhiteSpace(r2.PrivateBucket)
+            || string.IsNullOrWhiteSpace(r2.ImageBucket)
+            || r2.ImageBucket == r2.PrivateBucket
+            || !Uri.TryCreate(r2.PublicMediaDomain, UriKind.Absolute, out var media)
+            || media.Scheme != "https"
+        )
     )
         throw new InvalidOperationException(
             "Production requires separate private/public R2 buckets and HTTPS media configuration."
@@ -150,7 +163,9 @@ builder.Services.AddSingleton<IKycProvider>(_ =>
     dojah.Mode == "Mock" ? new DevelopmentKycProvider() : new DojahKycProvider(dojah)
 );
 builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
-    new BasicAWSCredentials(r2.AccessKey, r2.SecretKey),
+    string.IsNullOrWhiteSpace(r2.AccessKey)
+        ? new AnonymousAWSCredentials()
+        : new BasicAWSCredentials(r2.AccessKey, r2.SecretKey),
     new AmazonS3Config
     {
         ServiceURL = string.IsNullOrWhiteSpace(r2.Endpoint)
@@ -381,7 +396,7 @@ app.UseCors();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "JajaRent v1"));

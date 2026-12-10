@@ -98,6 +98,21 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(SHA, (self.deployment/'current-commit.txt').read_text().strip())
         self.assertEqual(self.release, (self.deployment/'current').resolve())
 
+    def test_runtime_environment_is_also_used_for_migrations_by_default(self):
+        config = Path(self.env['DEPLOY_CONFIG'])
+        config.write_text('\n'.join(line for line in config.read_text().splitlines()
+                                    if not line.startswith('JAJARENT_MIGRATION_ENV=')))
+        (self.root/'migration.env').unlink()
+        result = self.run_release()
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_optional_deployment_configuration_file_is_not_required(self):
+        config = Path(self.env['DEPLOY_CONFIG'])
+        self.env.update(line.split('=', 1) for line in config.read_text().splitlines())
+        config.unlink()
+        result = self.run_release()
+        self.assertEqual(0, result.returncode, result.stderr)
+
     def test_build_failure_does_not_touch_database_or_service(self):
         self.assertNotEqual(0, self.run_release('build-fails').returncode)
         self.assertNotIn('pg_dump', self.calls())

@@ -1,6 +1,6 @@
 # JajaRent API
 
-.NET 10 modular monolith for the website and mobile app, using one PostgreSQL/PostGIS database. Production activation requires business-policy approval and real provider/hosting configuration; see [delivery status](../docs/delivery-status.md).
+.NET 10 modular monolith for the website and mobile app, using one PostgreSQL/PostGIS database. The existing VPS setup uses `jajarent_prod` with `jajarent_prod_user`; see the [server setup guide](deploy/GITHUB_ACTIONS.md). Optional providers can be configured after the API is running.
 
 ## Solution
 
@@ -24,13 +24,13 @@ curl --fail http://localhost:8080/health/ready
 
 The initializer creates an ignored, mode-0600 `.env` with random development secrets. Compose creates a dedicated local database, runs migrations and role/amenity seeding as a one-shot service, then starts the API. It does not modify another website or database. Do not use this local Compose file for production or point it at an existing data volume without a reviewed migration plan.
 
-Swagger UI: <http://localhost:8080/swagger>. OpenAPI: <http://localhost:8080/swagger/v1/swagger.json>. `GET /health/live` checks the process; `GET /health/ready` requires a reachable database with no pending migrations. Swagger is development-only. No seed accounts, passwords, property prices or promotion prices are installed.
+Swagger UI: <http://localhost:8080/swagger>. OpenAPI: <http://localhost:8080/swagger/v1/swagger.json>. `GET /health/live` checks the process; `GET /health/ready` requires a reachable database with no pending migrations. Swagger is enabled automatically in Development or explicitly with `Swagger__Enabled=true` in Production. No seed accounts, passwords, property prices or promotion prices are installed.
 
 Dojah's local mock starts a pending session for admin review. Email/SMS tokens go into the private pickup volume, not API responses or application logs. For local verification, inspect those files privately with `docker compose exec api sh`, under `/var/lib/jajarent/pickup`. Never expose pickup files through a web server. R2 uploads and Paystack are unavailable until configured; their absence does not prevent core listing/auth flows.
 
 ## Local start with .NET
 
-Install .NET 10 SDK and PostgreSQL with PostGIS. The database user needs extension-creation privileges for the initial migration (use a separate migration identity in production).
+Install .NET 10 SDK and PostgreSQL with PostGIS. The database user needs extension-creation privileges for the initial migration (the existing production role is used for this VPS setup).
 
 ```sh
 ./scripts/init-dev.sh
@@ -125,9 +125,9 @@ Production `Dojah__Mode=Dojah` requires App ID, widget public key, published wid
 
 The backend validates HMAC-SHA256 over the exact body, binds the reference and widget ID, and stores only status/reference metadata and a receipt digest. `Completed` alone does not pass KYC. Top-level success plus every configured `Dojah__RequiredChecks` must pass. Until the required checks are approved/configured, completed sessions enter `needs_review`. Client callbacks cannot change KYC status. No NIN, BVN, selfies, raw responses or document links are retained.
 
-`Product__KycRequiredRoles` and `Product__OwnershipDocumentsRequired` are independent controls. Browsing never requires advertiser KYC. Production additionally requires `Product__PolicyConfirmed=true`, set only after policy approval. Dojah KYC never substitutes for ownership-document review.
+`Product__KycRequiredRoles` and `Product__OwnershipDocumentsRequired` are independent controls. Browsing never requires advertiser KYC. Configure the required roles and ownership checks to match the product policy; they do not globally block API startup. Dojah KYC never substitutes for ownership-document review.
 
-SMTP handles email delivery with STARTTLS. Optional Dojah SMS uses the documented messaging endpoint; configure the Dojah secret key, registered sender ID and `Delivery__SmsEnabled=true`. Development pickup and mock KYC are explicitly rejected in production.
+`Delivery__Mode=Disabled` leaves email delivery unavailable while allowing API startup. Configuring `Delivery__Mode=Smtp` enables email delivery with STARTTLS. Optional Dojah SMS uses the documented messaging endpoint; configure the Dojah secret key, registered sender ID and `Delivery__SmsEnabled=true`. Development pickup and mock KYC are explicitly rejected in production.
 
 ## Optional push notifications
 

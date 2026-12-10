@@ -1,6 +1,6 @@
 # JajaRent delivery status
 
-Implementation verified: 2026-12-05. Deployment setup updated: 2026-12-09 (Africa/Lagos).
+Implementation verified: 2026-12-05. Deployment setup updated: 2026-12-10 (Africa/Lagos).
 
 ## Implemented
 
@@ -14,7 +14,7 @@ The new `backend/` contains all six requested .NET 10 projects, one API/database
 - Admin-managed promotion packages without seeded prices, Paystack checkout, authoritative verification, current webhook signing, durable inbox and idempotent fulfillment.
 - Transactional in-app notification outbox, expiry reminders, encrypted device registration and optional Firebase installation-ID push with durable retry state.
 - Admin reviews, reports, package/payment management, user lookup/suspension and audit records.
-- ProblemDetails, explicit CORS, trusted-proxy configuration, secure headers, JSON logs, health endpoints, development Swagger and a generated OpenAPI contract.
+- ProblemDetails, explicit CORS, trusted-proxy configuration, secure headers, JSON logs, health endpoints, configurable Swagger and a generated OpenAPI contract.
 - Initial EF migration with constraints, foreign keys and geography GIST indexes; isolated `jajarent` migration history; idempotent deployment SQL.
 - Locked dependencies, optional local Docker tooling, native GitHub Actions/systemd deployment, backup/release script, rollback runbook and configuration examples.
 
@@ -43,7 +43,7 @@ Test reports are under ignored `backend/TestResults/`; publish output is under i
 
 ## Not deployed / external verification outstanding
 
-No application deployment is claimed. SSH inspection now confirms `jajaadmin@104.207.66.64`, Ubuntu 24.04, PostgreSQL 16 and an HTTPS Nginx gateway for `api.jajarent.com`. The deployment directory is confirmed as `/var/www/jajarent-api`; directory creation, administrative setup, database access and production provider settings remain outstanding. See the [current server inventory](../backend/deploy/GITHUB_ACTIONS.md).
+On 2026-12-10 the API was built and published on the existing VPS. The existing `jajarent_prod` database was backed up, migrated and seeded using `jajarent_prod_user`; no new database was created. All 27 unit tests and six new Production-startup tests passed on the VPS. Production loopback checks returned HTTP 200 for readiness, Swagger, properties and amenities, and HTTP 401 for an unauthenticated protected route. Permanent systemd/Nginx installation still requires the staged administrator command at this checkpoint. See the [setup guide](../backend/deploy/GITHUB_ACTIONS.md).
 
 The first remote GitHub workflow passed all 46 .NET tests, migration SQL verification and its original container build. The revised deployment workflow builds natively on the server, as requested; Docker is not a production prerequisite. Native PostgreSQL/PostGIS integration testing and local API startup also passed.
 
@@ -55,7 +55,7 @@ The earlier automatic-approval usage-limit interruption was resolved; SQL export
 
 1. Supply the project scope and realtor database documents for reconciliation with this implementation. They were referenced but not attached; only the detailed request and logo were available.
 2. Approve promotion package prices/currencies/durations and any overlap/refund policy. No sample package prices were seeded; existing purchases snapshot their terms.
-3. Confirm advertiser KYC role requirements, Dojah flow/checks and ownership-document requirements. Set production policy confirmation only after that review.
+3. Confirm advertiser KYC role requirements, Dojah flow/checks and ownership-document requirements. Apply the corresponding configuration after that review.
 4. Supply the property-type catalog and approved currency list. `NGN` is the configurable development default; no production catalog was invented.
 5. Confirm publication revision workflow, retention/orphan cleanup and any document malware-scanning provider. Current published content is immutable and replacements require a new reviewed listing.
 6. Choose production provider accounts, delivery settings, key-ring backup/encryption, monitoring/alerting and distributed edge rate limiting when scaling beyond one process.

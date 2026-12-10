@@ -18,7 +18,7 @@ Replace the coarse owner/client taxonomy with multi-role Tenant, Buyer, Landlord
 
 ## 5. Account verification and KYC are different
 
-Registration requires an email, with an optional E.164 phone. Email/password bootstraps account verification; verified phone/password supports the requested login UX. Recovery uses verified primary email. Email/phone verification does not imply advertiser KYC. Advertiser KYC does not imply ownership. Business must approve which advertiser roles/checks/documents are required; production refuses to start before explicit policy confirmation. A Dojah result without an approved required-check policy goes to human review.
+Registration requires an email, with an optional E.164 phone. Email/password bootstraps account verification; verified phone/password supports the requested login UX. Recovery uses verified primary email. Email/phone verification does not imply advertiser KYC. Advertiser KYC does not imply ownership. Business must approve which advertiser roles/checks/documents are required; the configured rules apply independently of whether optional providers are enabled. A Dojah result without an approved required-check policy goes to human review.
 
 ## 6. Privacy and public search
 
@@ -49,6 +49,8 @@ No undocumented Dojah session endpoint is invented. Webhook secrets remain serve
 
 ## 11. Operations and deployment
 
-Use .NET 10 with pinned, locked NuGet dependencies, PostGIS migrations, structured JSON logging, health checks, request limits, explicit CORS origins and development-only Swagger. Production has no development authentication/KYC shortcut. Data Protection keys must persist and be backed up; infrastructure must encrypt/protect that key volume. Secrets are environment/secret-manager inputs and excluded from source/build contexts.
+Use .NET 10 with pinned, locked NuGet dependencies, PostGIS migrations, structured JSON logging, health checks, request limits, explicit CORS origins and explicitly configurable production Swagger. Production has no development authentication/KYC shortcut. Data Protection keys must persist and be backed up; infrastructure must encrypt/protect that key volume. Secrets are environment/secret-manager inputs and excluded from source/build contexts.
 
 On 2026-12-09, the user selected native server builds without Docker and supplied `jajaadmin@104.207.66.64` with `api.jajarent.com`. Read-only SSH verified Ubuntu 24.04, PostgreSQL 16, .NET 10 runtime and an HTTPS Nginx gateway. GitHub Actions tests the source, then transfers the committed backend for a server-side SDK build, backup, reviewed migration and systemd rollout. The confirmed deployment directory is `/var/www/jajarent-api`. Directory creation, SDK installation, service permissions and production configuration remain to be completed; no application deployment is claimed. See the [native deployment guide](../backend/deploy/GITHUB_ACTIONS.md).
+
+On 2026-12-10, server setup was reduced to the existing `jajarent_prod` database and `jajarent_prod_user` identity, with a single `api.env` for runtime and migrations. Disabled external providers no longer block startup. The API was built, migrated and verified on loopback in Production with Swagger enabled. The one-time administrator script installs systemd and connects the existing Nginx vhost.
