@@ -150,3 +150,9 @@ For deployment, follow [deploy/README.md](deploy/README.md). No actual VPS targe
 ## GitHub-hosted builds and deployment
 
 Use the [GitHub Actions setup guide](deploy/GITHUB_ACTIONS.md) to build/test on GitHub and transfer the tested source over SSH and build/publish it natively on the server. Your laptop does not need the .NET 10 SDK for that workflow. Production deployment stays disabled until the server and GitHub environment are configured.
+
+## Startup organization
+
+`Program.cs` is the composition root. `Hosting/ApplicationConfiguration` binds and validates configuration; persistence, identity, application services, provider clients, API conventions and HTTP security each have a separate registration module. `RequestPipeline` preserves middleware order. `MaintenanceCommands` owns migrate/seed/admin commands, and `DatabaseHealth` owns readiness.
+
+`appsettings.json` contains shared non-secret defaults, including connection-string placeholders, optional provider sections, request limits, CORS and proxy settings. `/etc/jajarent/api.env` continues to override these on the VPS. Never commit production credentials. This refactor does not change routes, authentication rules or database migrations.
