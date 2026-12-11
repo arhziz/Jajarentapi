@@ -983,7 +983,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261204183021_InitialSchema') THEN
     INSERT INTO jajarent."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20261204183021_InitialSchema', '10.0.15');
+    VALUES ('20261204183021_InitialSchema', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
