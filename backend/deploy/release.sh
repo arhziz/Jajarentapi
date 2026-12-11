@@ -49,6 +49,8 @@ fi
 printf '%s\n' "$previous" > previous-release.txt
 # Build in the new release directory while the previous service keeps running.
 (
+  # Build workers may outlive this shell; only the parent deployer owns the lock.
+  exec 9>&-
   cd backend
   dotnet restore src/JajaRent.Api/JajaRent.Api.csproj --locked-mode
   dotnet publish src/JajaRent.Api/JajaRent.Api.csproj -c Release --no-restore --output "$release_dir/publish" /p:UseAppHost=false
@@ -58,6 +60,7 @@ backup="$BACKUP_DIR/jajarent-$(date -u +%Y%m%dT%H%M%SZ)-$$.dump"
 pg_dump --format=custom --file="$backup"
 pg_restore --list "$backup" >/dev/null
 (
+  exec 9>&-
   cd publish
   python3 ../backend/deploy/run-with-env.py "$JAJARENT_MIGRATION_ENV" dotnet JajaRent.Api.dll --migrate --seed
 )
