@@ -2,11 +2,11 @@
   <ItemGroup>
     <PackageReference
       Include="Microsoft.EntityFrameworkCore.Design"
-      Version="10.0.15"
+      Version="10.0.16"
       PrivateAssets="all"
     /><ProjectReference Include="../JajaRent.Application/JajaRent.Application.csproj" /><ProjectReference Include="../JajaRent.Infrastructure/JajaRent.Infrastructure.csproj" /><PackageReference
       Include="Microsoft.AspNetCore.Authentication.JwtBearer"
-      Version="10.0.15"
+      Version="10.0.16"
     /><PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.2" /><PackageReference
       Include="Asp.Versioning.Mvc"
       Version="8.1.1"
