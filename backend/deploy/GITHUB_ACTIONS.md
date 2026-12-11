@@ -35,7 +35,7 @@ The **production** environment and SSH secrets are already configured. The workf
 
 Existing secrets: `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KEY_PASSPHRASE`, `SSH_KNOWN_HOSTS`.
 
-Existing environment variables: `DEPLOY_PATH=/var/www/jajarent-api`, `SSH_PORT=22`, and `APPROVED_MIGRATIONS_SHA256`. The SQL hash remains `e184f5cacf477dbeec8a1c37075fca2ed3d03b05bb34e9b3db56b9b274c2c91c`. Update it when reviewed migration SQL changes.
+Existing environment variables: `DEPLOY_PATH=/var/www/jajarent-api`, `SSH_PORT=22`, and `APPROVED_MIGRATIONS_SHA256`. The SQL hash remains `f6ce89c2cd16636f96a4d5bb6e1b932e808ccf1e14a3605f7aef1e85caba7392`. Update it when reviewed migration SQL changes.
 
 Optional repository variable `DEPLOY_ENABLED=true` enables deployment after successful pushes to `main`. Leave it unset for manual deployments. `/etc/jajarent/deploy.env` is optional; built-in defaults match this VPS.
 
