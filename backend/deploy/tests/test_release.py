@@ -19,6 +19,10 @@ with (root/'calls').open('a') as f:
     f.write(name + ' ' + ' '.join(args) + '\n')
 mode = os.environ.get('TEST_MODE', '')
 if name == 'dotnet':
+    if mode == 'reject-inherited-lock' and args[0] != '--list-sdks':
+        try: os.fstat(9)
+        except OSError: pass
+        else: sys.exit(90)
     if args == ['--list-sdks']: print('10.0.404 [/usr/share/dotnet/sdk]')
     elif args[0] == 'restore' and mode == 'build-fails': sys.exit(1)
     elif args[0] == 'publish':
@@ -111,6 +115,10 @@ class ReleaseTests(unittest.TestCase):
         self.env.update(line.split('=', 1) for line in config.read_text().splitlines())
         config.unlink()
         result = self.run_release()
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_build_workers_do_not_inherit_the_deployment_lock(self):
+        result = self.run_release('reject-inherited-lock')
         self.assertEqual(0, result.returncode, result.stderr)
 
     def test_build_failure_does_not_touch_database_or_service(self):
