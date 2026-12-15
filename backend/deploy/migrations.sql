@@ -988,3 +988,124 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    ALTER TABLE jajarent."Properties" ADD "Inspection_Currency" character varying(3);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    ALTER TABLE jajarent."Properties" ADD "Inspection_Fee" numeric(16,2);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    ALTER TABLE jajarent."Properties" ADD "Inspection_Rules" character varying(2000);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE TABLE jajarent."InspectionBooking" (
+        "Id" uuid NOT NULL,
+        "PropertyId" uuid NOT NULL,
+        "ClientId" uuid NOT NULL,
+        "AdvertiserId" uuid NOT NULL,
+        "ScheduledAt" timestamp with time zone NOT NULL,
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "Status" integer NOT NULL,
+        "AmountMinor" bigint NOT NULL,
+        "Currency" character varying(3) NOT NULL,
+        "Rules" character varying(10000) NOT NULL,
+        "RequestKey" character varying(100) NOT NULL,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_InspectionBooking" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_InspectionBooking_Properties_PropertyId" FOREIGN KEY ("PropertyId") REFERENCES jajarent."Properties" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_InspectionBooking_Users_AdvertiserId" FOREIGN KEY ("AdvertiserId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_InspectionBooking_Users_ClientId" FOREIGN KEY ("ClientId") REFERENCES jajarent."Users" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE TABLE jajarent."InspectionCharge" (
+        "Id" uuid NOT NULL,
+        "BookingId" uuid NOT NULL,
+        "Reference" character varying(100) NOT NULL,
+        "AmountMinor" bigint NOT NULL,
+        "Currency" character varying(3) NOT NULL,
+        "CustomerEmail" character varying(254) NOT NULL,
+        "CheckoutUrl" character varying(2048),
+        "VerifiedAt" timestamp with time zone,
+        "CreatedAt" timestamp with time zone NOT NULL,
+        "UpdatedAt" timestamp with time zone NOT NULL,
+        "Version" uuid NOT NULL,
+        CONSTRAINT "PK_InspectionCharge" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_InspectionCharge_InspectionBooking_BookingId" FOREIGN KEY ("BookingId") REFERENCES jajarent."InspectionBooking" ("Id") ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE INDEX "IX_InspectionBooking_AdvertiserId" ON jajarent."InspectionBooking" ("AdvertiserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE UNIQUE INDEX "IX_InspectionBooking_ClientId_RequestKey" ON jajarent."InspectionBooking" ("ClientId", "RequestKey");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE INDEX "IX_InspectionBooking_PropertyId_ScheduledAt" ON jajarent."InspectionBooking" ("PropertyId", "ScheduledAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE INDEX "IX_InspectionBooking_Status_ExpiresAt" ON jajarent."InspectionBooking" ("Status", "ExpiresAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE UNIQUE INDEX "IX_InspectionCharge_BookingId" ON jajarent."InspectionCharge" ("BookingId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    CREATE UNIQUE INDEX "IX_InspectionCharge_Reference" ON jajarent."InspectionCharge" ("Reference");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM jajarent."__EFMigrationsHistory" WHERE "MigrationId" = '20261215060450_InspectionBookings') THEN
+    INSERT INTO jajarent."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261215060450_InspectionBookings', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+

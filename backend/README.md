@@ -156,3 +156,11 @@ Use the [GitHub Actions setup guide](deploy/GITHUB_ACTIONS.md) to build/test on 
 `Program.cs` is the composition root. `Hosting/ApplicationConfiguration` binds and validates configuration; persistence, identity, application services, provider clients, API conventions and HTTP security each have a separate registration module. `RequestPipeline` preserves middleware order. `MaintenanceCommands` owns migrate/seed/admin commands, and `DatabaseHealth` owns readiness.
 
 `appsettings.json` contains shared non-secret defaults, including connection-string placeholders, optional provider sections, request limits, CORS and proxy settings. `/etc/jajarent/api.env` continues to override these on the VPS. Never commit production credentials. This refactor does not change routes, authentication rules or database migrations.
+
+## Property inspections
+
+An advertiser may include `inspection` in a property create or edit request, e.g. `{"fee":5000,"currency":"NGN","rules":"Meet at reception."}`. Property responses expose `inspectionAvailable`. Existing listings default to unavailable.
+
+Tenants and buyers submit a future time (ISO 8601 with offset, to the minute) to `POST /api/v1/properties/{id}/inspections` with an `Idempotency-Key` header. The booking holds that property and start time and snapshots the terms. The owner has up to 24 hours to accept or decline via `POST /api/v1/advertiser/inspections/{id}/accept` or `/decline`. Participants see requests under `me/inspections` and `advertiser/inspections`. Requests cannot be cancelled manually.
+
+Acceptance confirms a free inspection immediately. For a paid inspection the requester has up to one hour to call `POST /api/v1/me/inspections/{id}/checkout` and pay through Paystack. Both deadlines end by the scheduled visit. Checkout requires a verified email and enabled payments. Signed charge notifications are verified by the existing payment worker. The agent and requester receive in-app notifications on confirmation. Payments verified after expiry enter payment review for manual reconciliation. Refunds require a separate policy.

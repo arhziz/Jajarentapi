@@ -48,6 +48,26 @@ public sealed class AppDbContext(
             .WithOne()
             .HasForeignKey<PropertyLocation>(l => l.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Property>()
+            .OwnsOne(
+                p => p.Inspection,
+                settings =>
+                {
+                    settings.Property(s => s.Fee).HasPrecision(16, 2);
+                    settings.Property(s => s.Rules).HasMaxLength(2000);
+                }
+            );
+        b.Entity<InspectionBooking>().Property(b => b.RequestKey).HasMaxLength(100);
+        b.Entity<InspectionBooking>().HasIndex(b => new { b.ClientId, b.RequestKey }).IsUnique();
+        b.Entity<InspectionBooking>().HasIndex(b => new { b.PropertyId, b.ScheduledAt });
+        b.Entity<InspectionBooking>().HasIndex(b => new { b.Status, b.ExpiresAt });
+        b.Entity<InspectionCharge>()
+            .HasOne<InspectionBooking>()
+            .WithOne()
+            .HasForeignKey<InspectionCharge>(p => p.BookingId)
+            .OnDelete(DeleteBehavior.Restrict);
+        b.Entity<InspectionCharge>().Property(p => p.Reference).HasMaxLength(100);
+        b.Entity<InspectionCharge>().HasIndex(p => p.Reference).IsUnique();
         b.Entity<Property>().Navigation(p => p.Location).AutoInclude();
         b.Entity<Property>().Navigation(p => p.Images).AutoInclude();
         b.Entity<Property>().Navigation(p => p.Amenities).AutoInclude();
@@ -205,7 +225,8 @@ public sealed class AppDbContext(
                         .HasForeignKey(name)
                         .OnDelete(DeleteBehavior.Restrict);
             if (
-                t.ClrType != typeof(PropertyLocation)
+                !t.IsOwned()
+                && t.ClrType != typeof(PropertyLocation)
                 && t.ClrType != typeof(PropertyImage)
                 && t.ClrType != typeof(PropertyAmenity)
                 && t.FindProperty("PropertyId") != null

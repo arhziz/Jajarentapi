@@ -36,6 +36,7 @@ public sealed class OutboxBatch(
     AppDbContext db,
     IImageStorageService storage,
     PaymentService payments,
+    BookingService bookings,
     ProductOptions options,
     IPushProvider push,
     ILogger<OutboxBatch> logger
@@ -48,6 +49,7 @@ public sealed class OutboxBatch(
         if (push.Enabled)
             await DeliverPush(ct);
         await ProcessPayments(ct);
+        await bookings.ExpireDue(ct);
     }
 
     private async Task DeliverInApp(CancellationToken ct)
@@ -210,7 +212,10 @@ public sealed class OutboxBatch(
                 continue;
             try
             {
-                await payments.Verify(r.Reference, ct);
+                if (r.Reference.StartsWith("insp-", StringComparison.Ordinal))
+                    await bookings.Verify(r.Reference, ct);
+                else
+                    await payments.Verify(r.Reference, ct);
                 await db.Set<WebhookReceipt>()
                     .Where(w => w.Id == r.Id)
                     .ExecuteUpdateAsync(

@@ -91,7 +91,7 @@ public record StoredObject(long Size, string ContentType, string ETag);
 
 public interface IPaymentGateway
 {
-    Task<string> Initialize(Payment payment, CancellationToken ct);
+    Task<string> Initialize(ICheckoutCharge payment, CancellationToken ct);
     Task<VerifiedPayment> Verify(string reference, CancellationToken ct);
     bool ValidateWebhook(byte[] body, string signature, string legacySignature);
 }
