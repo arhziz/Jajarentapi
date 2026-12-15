@@ -46,7 +46,7 @@ public sealed class PaystackGateway(HttpClient http, PaystackOptions options) : 
         return request;
     }
 
-    public async Task<string> Initialize(Payment payment, CancellationToken ct)
+    public async Task<string> Initialize(ICheckoutCharge payment, CancellationToken ct)
     {
         using var request = Request(HttpMethod.Post, "transaction/initialize");
         request.Content = JsonContent.Create(

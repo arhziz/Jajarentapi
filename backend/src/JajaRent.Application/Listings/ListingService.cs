@@ -57,7 +57,8 @@ public sealed class ListingService(
                 : [],
             p.Amenities.Select(a => a.AmenityId).ToList(),
             p.Version,
-            owner ? p.ReviewReason : null
+            owner ? p.ReviewReason : null,
+            p.Inspection
         );
     }
 
@@ -177,6 +178,19 @@ public sealed class ListingService(
             != ids.Length
         )
             throw new ApiException(400, "Unknown amenity.");
+        if (
+            r.Inspection is { } inspection
+            && (
+                inspection.Fee < 0
+                || inspection.Fee > 999999999m
+                || decimal.Round(inspection.Fee, 2) != inspection.Fee
+                || !options.Currencies.Contains(inspection.Currency)
+                || inspection.Rules is null
+                || inspection.Rules.Length > 2000
+            )
+        )
+            throw new ApiException(400, "Invalid inspection fee, currency or rules.");
+        p.Inspection = r.Inspection;
         p.Title = r.Title.Trim();
         p.Description = r.Description.Trim();
         p.PropertyType = r.PropertyType;

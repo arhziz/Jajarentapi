@@ -99,7 +99,8 @@ public record PropertyRequest(
     [Range(0, 1000)] int Bathrooms,
     [Range(typeof(decimal), "0", "999999999")] decimal AreaSquareMetres,
     [Required] LocationInput Location,
-    [Required, MaxLength(100)] Guid[] AmenityIds
+    [Required, MaxLength(100)] Guid[] AmenityIds,
+    InspectionSettings? Inspection = null
 );
 
 public record ImageDto(Guid Id, string Url, int SortOrder, string AltText);
@@ -133,8 +134,12 @@ public record PropertyDto(
     IReadOnlyList<ImageDto> Images,
     IReadOnlyList<Guid> AmenityIds,
     Guid Version,
-    string? ReviewReason
-);
+    string? ReviewReason,
+    InspectionSettings? Inspection = null
+)
+{
+    public bool InspectionAvailable => Inspection != null;
+}
 
 public class SearchRequest : PageRequest, IValidatableObject
 {

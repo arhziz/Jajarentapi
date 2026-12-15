@@ -221,7 +221,7 @@ public sealed class TestPayments : IPaymentGateway
 {
     public ConcurrentDictionary<string, VerifiedPayment> Results { get; } = new();
 
-    public Task<string> Initialize(Payment p, CancellationToken ct)
+    public Task<string> Initialize(ICheckoutCharge p, CancellationToken ct)
     {
         Results[p.Reference] = new(p.Reference, p.AmountMinor, p.Currency, p.CustomerEmail, true);
         return Task.FromResult("https://checkout.paystack.com/test");

@@ -16,6 +16,8 @@ public sealed class Property : Entity
     public PropertyStatus Status { get; private set; } = PropertyStatus.Draft;
     public DateTimeOffset? PublishedAt { get; private set; }
     public string? ReviewReason { get; private set; }
+    public InspectionSettings? Inspection { get; set; }
+    public bool InspectionAvailable => Inspection is not null;
     public PropertyLocation Location { get; set; } = new();
     public List<PropertyImage> Images { get; set; } = [];
     public List<PropertyAmenity> Amenities { get; set; } = [];
@@ -95,6 +97,13 @@ public sealed class Property : Entity
                 "Only published sale listings can purchase a featured or premium package. Basic listings are free."
             );
     }
+}
+
+public sealed class InspectionSettings
+{
+    public decimal Fee { get; set; }
+    public string Currency { get; set; } = "NGN";
+    public string Rules { get; set; } = "";
 }
 
 public sealed class PropertyLocation

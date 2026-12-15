@@ -17,6 +17,7 @@ public static class ApplicationRegistration
         builder.Services.AddScoped<EngagementService>();
         builder.Services.AddScoped<MediaService>();
         builder.Services.AddScoped<PaymentService>();
+        builder.Services.AddScoped<BookingService>();
         builder.Services.AddScoped<KycService>();
         builder.Services.AddScoped<AdminService>();
         builder.Services.AddScoped<OutboxBatch>();

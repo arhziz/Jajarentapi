@@ -10,7 +10,7 @@ public sealed class PromotionPackage : Entity
     public bool Active { get; set; }
 }
 
-public sealed class Payment : Entity
+public sealed class Payment : Entity, ICheckoutCharge
 {
     public Guid UserId { get; set; }
     public Guid PropertyId { get; set; }
