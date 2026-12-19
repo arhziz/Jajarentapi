@@ -13,6 +13,31 @@ namespace JajaRent.IntegrationTests;
 public sealed class ApiTests(ApiFixture f)
 {
     [Fact]
+    public async Task Published_property_documents_remain_owner_or_admin_only()
+    {
+        var propertyId = await f.Published();
+        var document = new PropertyDocument
+        {
+            PropertyId = propertyId, StorageKey = "documents/private-test", ContentType = "application/pdf"
+        };
+        using (var scope = f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Add(document);
+            await db.SaveChangesAsync();
+        }
+        var path = $"/api/v1/property-documents/{document.Id}/download-url";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Stranger.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Buyer.GetAsync(path)).StatusCode);
+        await ApiFixture.AssertSuccess(await f.Owner.GetAsync(path));
+        await ApiFixture.AssertSuccess(await f.Admin.GetAsync(path));
+        var publicJson = await f.CreateClient().GetStringAsync($"/api/v1/properties/{propertyId}");
+        Assert.DoesNotContain(document.StorageKey, publicJson);
+        Assert.DoesNotContain(document.Id.ToString(), publicJson);
+    }
+
+    [Fact]
     public async Task Owner_and_admin_boundaries_are_enforced()
     {
         var id = await f.Draft();

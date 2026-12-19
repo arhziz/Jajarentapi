@@ -14,6 +14,8 @@ public static class ApplicationConfiguration
         var jwt = Config<JwtOptions>("Jwt");
         var product = Config<ProductOptions>("Product");
         var r2 = Config<R2Options>("R2");
+        if (r2.ImageUrlMinutes is < 1 or > 60)
+            throw new InvalidOperationException("R2:ImageUrlMinutes must be between 1 and 60.");
         var paystack = Config<PaystackOptions>("Paystack");
         var dojah = Config<DojahOptions>("Dojah");
         var delivery = Config<DeliveryOptions>("Delivery");
@@ -66,14 +68,15 @@ public static class ApplicationConfiguration
                     || string.IsNullOrWhiteSpace(r2.AccessKey)
                     || string.IsNullOrWhiteSpace(r2.SecretKey)
                     || string.IsNullOrWhiteSpace(r2.PrivateBucket)
-                    || string.IsNullOrWhiteSpace(r2.ImageBucket)
-                    || r2.ImageBucket == r2.PrivateBucket
-                    || !Uri.TryCreate(r2.PublicMediaDomain, UriKind.Absolute, out var media)
-                    || media.Scheme != "https"
+                    || (!r2.UseSignedImageUrls && (
+                        string.IsNullOrWhiteSpace(r2.ImageBucket)
+                        || r2.ImageBucket == r2.PrivateBucket
+                        || !Uri.TryCreate(r2.PublicMediaDomain, UriKind.Absolute, out var media)
+                        || media.Scheme != "https"))
                 )
             )
                 throw new InvalidOperationException(
-                    "Production requires separate private/public R2 buckets and HTTPS media configuration."
+                    "Production requires R2 credentials, an HTTPS endpoint and a private bucket. Public image mode also requires a separate image bucket and HTTPS media domain."
                 );
             if (product.KycRequiredRoles.Length > 0 && dojah.Mode != "Dojah")
                 throw new InvalidOperationException(

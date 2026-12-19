@@ -6,6 +6,8 @@ namespace JajaRent.Infrastructure;
 
 public sealed class R2Options
 {
+    public bool UseSignedImageUrls { get; set; } = true;
+    public int ImageUrlMinutes { get; set; } = 15;
     public string Endpoint { get; set; } = "";
     public string AccessKey { get; set; } = "";
     public string SecretKey { get; set; } = "";
@@ -84,6 +86,9 @@ public sealed class CloudflareR2ImageStorageService(IAmazonS3 s3, R2Options opti
     public async Task PublishImage(string key, CancellationToken ct)
     {
         Configured();
+        EnsureImageKey(key);
+        if (options.UseSignedImageUrls)
+            return;
         await s3.CopyObjectAsync(
             new CopyObjectRequest
             {
@@ -110,8 +115,26 @@ public sealed class CloudflareR2ImageStorageService(IAmazonS3 s3, R2Options opti
         );
     }
 
-    public string PublicUrl(string key) =>
-        options.PublicMediaDomain.TrimEnd('/')
-        + "/"
-        + string.Join('/', key.Split('/').Select(Uri.EscapeDataString));
+    public string PublicUrl(string key)
+    {
+        Configured();
+        EnsureImageKey(key);
+        if (options.UseSignedImageUrls)
+            return s3.GetPreSignedURL(new GetPreSignedUrlRequest
+            {
+                BucketName = options.PrivateBucket,
+                Key = key,
+                Verb = HttpVerb.GET,
+                Expires = DateTime.UtcNow.AddMinutes(options.ImageUrlMinutes),
+            });
+        return options.PublicMediaDomain.TrimEnd('/')
+            + "/"
+            + string.Join('/', key.Split('/').Select(Uri.EscapeDataString));
+    }
+
+    private static void EnsureImageKey(string key)
+    {
+        if (!key.StartsWith("photos/", StringComparison.Ordinal))
+            throw new InvalidOperationException("Only finalized photos can be exposed as listing images.");
+    }
 }
