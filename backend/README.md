@@ -164,3 +164,11 @@ An advertiser may include `inspection` in a property create or edit request, e.g
 Tenants and buyers submit a future time (ISO 8601 with offset, to the minute) to `POST /api/v1/properties/{id}/inspections` with an `Idempotency-Key` header. The booking holds that property and start time and snapshots the terms. The owner has up to 24 hours to accept or decline via `POST /api/v1/advertiser/inspections/{id}/accept` or `/decline`. Participants see requests under `me/inspections` and `advertiser/inspections`. Requests cannot be cancelled manually.
 
 Acceptance confirms a free inspection immediately. For a paid inspection the requester has up to one hour to call `POST /api/v1/me/inspections/{id}/checkout` and pay through Paystack. Both deadlines end by the scheduled visit. Checkout requires a verified email and enabled payments. Signed charge notifications are verified by the existing payment worker. The agent and requester receive in-app notifications on confirmation. Payments verified after expiry enter payment review for manual reconciliation. Refunds require a separate policy.
+
+### Private single-bucket R2 storage
+
+`R2:UseSignedImageUrls` defaults to `true`. Set `Endpoint` to the account S3 endpoint (without a bucket path), `PrivateBucket` to your bucket, and supply `AccessKey` and `SecretKey` through protected production configuration. Keep public bucket access disabled. `ImageBucket` and `PublicMediaDomain` are unused in this mode. No database migration is required.
+
+Published listing image URLs expire after `R2:ImageUrlMinutes` (default 15, allowed 1–60). Clients should fetch the listing again to obtain fresh URLs instead of persisting image URLs. API response shapes are unchanged. Approval leaves photos in the private bucket; finalized uploads remain immutable. Document downloads still require the owner or an admin and expire after three minutes. Signed URLs grant access to anyone holding the URL until expiry.
+
+Existing two-bucket installations can retain their public image domain by explicitly setting `UseSignedImageUrls=false`. For browser uploads, configure bucket CORS for the frontend origin and PUT with Content-Type; CORS does not grant public object access.

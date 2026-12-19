@@ -52,6 +52,32 @@ public sealed class StartupTests
         Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
     }
 
+    [Theory]
+    [InlineData(true, 15, true)]
+    [InlineData(false, 15, false)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 61, false)]
+    public void Production_validates_single_bucket_configuration(bool signed, int minutes, bool valid)
+    {
+        using var factory = CreateFactory(true).WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("R2:Endpoint", "https://storage.example");
+            builder.UseSetting("R2:AccessKey", "test-access");
+            builder.UseSetting("R2:SecretKey", "test-secret");
+            builder.UseSetting("R2:PrivateBucket", "private-test");
+            builder.UseSetting("R2:ImageBucket", "");
+            builder.UseSetting("R2:PublicMediaDomain", "");
+            builder.UseSetting("R2:UseSignedImageUrls", signed.ToString());
+            builder.UseSetting("R2:ImageUrlMinutes", minutes.ToString());
+        });
+        if (valid)
+        {
+            using var client = factory.CreateClient();
+        }
+        else
+            Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+    }
+
     private static WebApplicationFactory<Program> CreateFactory(
         bool swagger,
         string? key = null,
